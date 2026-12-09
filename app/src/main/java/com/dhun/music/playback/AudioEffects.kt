@@ -159,17 +159,6 @@ object AudioEffectsHolder {
         revision.value = revision.value + 1
     }
 
-    fun loudnessGainMb(): Int =
-        runCatching { loudness?.targetGain?.toInt() }.getOrNull() ?: 0
-
-    fun setLoudnessGain(gainMb: Int) {
-        runCatching {
-            val clamped = gainMb.coerceIn(0, 1500)
-            loudness?.setTargetGain(clamped)
-            loudness?.enabled = clamped > 0
-        }
-    }
-
     fun release() {
         engine?.release()
         engine = null
