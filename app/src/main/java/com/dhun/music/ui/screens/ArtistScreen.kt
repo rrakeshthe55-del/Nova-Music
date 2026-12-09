@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -36,9 +37,7 @@ import com.dhun.music.ui.components.PillButton
 import com.dhun.music.ui.components.SectionHeader
 import com.dhun.music.ui.components.TrackRow
 import com.dhun.music.ui.components.rememberVm
-import com.dhun.music.ui.theme.TextPrimary
-import com.dhun.music.ui.theme.TextSecondary
-import com.dhun.music.ui.theme.Violet
+import com.dhun.music.ui.theme.NovaOrange
 import com.dhun.music.vm.ArtistViewModel
 import com.dhun.music.vm.LibraryViewModel
 import com.dhun.music.vm.PlayerViewModel
@@ -65,26 +64,26 @@ fun ArtistScreen(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(start = 4.dp, end = 16.dp, top = 6.dp),
+                .padding(start = 8.dp, end = 20.dp, top = 10.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             IconButton(onClick = onBack) {
                 Icon(
                     imageVector = Icons.Rounded.ArrowBack,
                     contentDescription = "Back",
-                    tint = TextPrimary
+                    tint = MaterialTheme.colorScheme.onBackground
                 )
             }
             Text(
                 text = "Artist",
                 style = MaterialTheme.typography.labelSmall,
-                color = TextSecondary
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
 
         when {
             state.loading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                CircularProgressIndicator(color = Violet)
+                CircularProgressIndicator(color = NovaOrange)
             }
 
             state.error != null -> Column(
@@ -96,7 +95,7 @@ fun ArtistScreen(
                 Text(
                     text = state.error ?: "",
                     style = MaterialTheme.typography.bodyLarge,
-                    color = TextPrimary,
+                    color = MaterialTheme.colorScheme.onBackground,
                     textAlign = TextAlign.Center
                 )
                 Spacer(Modifier.height(14.dp))
@@ -108,7 +107,7 @@ fun ArtistScreen(
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 16.dp),
+                            .padding(horizontal = 20.dp),
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
                         Artwork(
@@ -119,8 +118,8 @@ fun ArtistScreen(
                         Spacer(Modifier.height(12.dp))
                         Text(
                             text = state.name,
-                            style = MaterialTheme.typography.headlineSmall,
-                            color = TextPrimary,
+                            style = MaterialTheme.typography.headlineMedium,
+                            color = MaterialTheme.colorScheme.onBackground,
                             textAlign = TextAlign.Center,
                             maxLines = 2,
                             overflow = TextOverflow.Ellipsis
@@ -128,7 +127,7 @@ fun ArtistScreen(
                         Text(
                             text = "${state.tracks.size} tracks · ${state.albums.size} albums",
                             style = MaterialTheme.typography.bodySmall,
-                            color = TextSecondary
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                         Spacer(Modifier.height(12.dp))
                         if (state.tracks.isNotEmpty()) {
@@ -137,7 +136,7 @@ fun ArtistScreen(
                                 onClick = { player.playList(state.tracks, 0) }
                             )
                         }
-                        Spacer(Modifier.height(10.dp))
+                        Spacer(Modifier.height(12.dp))
                     }
                 }
 
@@ -145,28 +144,28 @@ fun ArtistScreen(
                     item { SectionHeader(title = "Albums") }
                     item {
                         LazyRow(
-                            contentPadding = PaddingValues(horizontal = 16.dp),
+                            contentPadding = PaddingValues(horizontal = 20.dp),
                             horizontalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
                             items(state.albums, key = { it.id }) { album ->
                                 Column(
                                     modifier = Modifier
-                                        .fillMaxWidth(0.4f)
+                                        .width(140.dp)
                                         .clickable { onOpenAlbum(album.id, album.name) }
                                 ) {
-                                    Artwork(url = album.imageUrl, size = 140.dp, corner = 14.dp)
+                                    Artwork(url = album.imageUrl, size = 140.dp, corner = 18.dp)
                                     Spacer(Modifier.height(8.dp))
                                     Text(
                                         text = album.name,
                                         style = MaterialTheme.typography.bodyMedium,
-                                        color = TextPrimary,
+                                        color = MaterialTheme.colorScheme.onBackground,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis
                                     )
                                     Text(
                                         text = "${album.trackCount} tracks",
                                         style = MaterialTheme.typography.bodySmall,
-                                        color = TextSecondary
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
                                 }
                             }

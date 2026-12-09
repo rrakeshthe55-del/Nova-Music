@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
@@ -31,9 +32,7 @@ import com.dhun.music.ui.components.Artwork
 import com.dhun.music.ui.components.PillButton
 import com.dhun.music.ui.components.TrackRow
 import com.dhun.music.ui.components.rememberVm
-import com.dhun.music.ui.theme.TextPrimary
-import com.dhun.music.ui.theme.TextSecondary
-import com.dhun.music.ui.theme.Violet
+import com.dhun.music.ui.theme.NovaOrange
 import com.dhun.music.vm.AlbumViewModel
 import com.dhun.music.vm.LibraryViewModel
 import com.dhun.music.vm.PlayerViewModel
@@ -59,26 +58,26 @@ fun AlbumScreen(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(start = 4.dp, end = 16.dp, top = 6.dp),
+                .padding(start = 8.dp, end = 20.dp, top = 10.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             IconButton(onClick = onBack) {
                 Icon(
                     imageVector = Icons.Rounded.ArrowBack,
                     contentDescription = "Back",
-                    tint = TextPrimary
+                    tint = MaterialTheme.colorScheme.onBackground
                 )
             }
             Text(
                 text = "Album",
                 style = MaterialTheme.typography.labelSmall,
-                color = TextSecondary
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
 
         when {
             state.loading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                CircularProgressIndicator(color = Violet)
+                CircularProgressIndicator(color = NovaOrange)
             }
 
             state.error != null -> Column(
@@ -90,7 +89,7 @@ fun AlbumScreen(
                 Text(
                     text = state.error ?: "",
                     style = MaterialTheme.typography.bodyLarge,
-                    color = TextPrimary,
+                    color = MaterialTheme.colorScheme.onBackground,
                     textAlign = TextAlign.Center
                 )
                 Spacer(Modifier.height(14.dp))
@@ -102,30 +101,30 @@ fun AlbumScreen(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 16.dp),
+                            .padding(horizontal = 20.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Artwork(url = state.imageUrl, size = 120.dp, corner = 16.dp)
-                        Spacer(Modifier.height(8.dp))
-                        Column(Modifier.padding(start = 14.dp)) {
+                        Artwork(url = state.imageUrl, size = 120.dp, corner = 22.dp)
+                        Spacer(Modifier.width(16.dp))
+                        Column {
                             Text(
                                 text = state.name,
                                 style = MaterialTheme.typography.titleLarge,
-                                color = TextPrimary,
+                                color = MaterialTheme.colorScheme.onBackground,
                                 maxLines = 2,
                                 overflow = TextOverflow.Ellipsis
                             )
                             Text(
                                 text = state.artist,
                                 style = MaterialTheme.typography.bodySmall,
-                                color = TextSecondary,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
                             Text(
                                 text = "${state.tracks.size} tracks",
                                 style = MaterialTheme.typography.bodySmall,
-                                color = TextSecondary
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                             Spacer(Modifier.height(8.dp))
                             if (state.tracks.isNotEmpty()) {
@@ -136,7 +135,7 @@ fun AlbumScreen(
                             }
                         }
                     }
-                    Spacer(Modifier.height(14.dp))
+                    Spacer(Modifier.height(16.dp))
                 }
 
                 itemsIndexed(state.tracks, key = { _, track -> track.id }) { index, track ->

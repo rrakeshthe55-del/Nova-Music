@@ -1,5 +1,6 @@
 package com.dhun.music.ui.components
 
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -25,7 +26,6 @@ import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.SkipNext
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -33,6 +33,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
@@ -43,24 +46,21 @@ import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import com.dhun.music.data.model.Track
 import com.dhun.music.playback.PlayerUiState
-import com.dhun.music.ui.theme.Coral
-import com.dhun.music.ui.theme.SurfaceTwo
-import com.dhun.music.ui.theme.TextPrimary
-import com.dhun.music.ui.theme.TextSecondary
-import com.dhun.music.ui.theme.Violet
+import kotlin.math.abs
+import kotlin.math.sin
 
 @Composable
 fun Artwork(
     url: String,
     size: Dp,
-    corner: Dp = 12.dp,
+    corner: Dp = 20.dp,
     modifier: Modifier = Modifier
 ) {
     Box(
         modifier = modifier
             .size(size)
             .clip(RoundedCornerShape(corner))
-            .background(Brush.linearGradient(listOf(SurfaceTwo, Violet.copy(alpha = 0.35f)))),
+            .background(MaterialTheme.colorScheme.surfaceVariant),
         contentAlignment = Alignment.Center
     ) {
         if (url.isNotBlank()) {
@@ -74,7 +74,7 @@ fun Artwork(
             Icon(
                 imageVector = Icons.Rounded.MusicNote,
                 contentDescription = null,
-                tint = TextSecondary,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.size(size / 3)
             )
         }
@@ -82,39 +82,120 @@ fun Artwork(
 }
 
 @Composable
-fun SectionHeader(title: String, modifier: Modifier = Modifier) {
-    Text(
-        text = title,
-        style = MaterialTheme.typography.titleLarge,
-        color = TextPrimary,
-        modifier = modifier.padding(horizontal = 16.dp, vertical = 10.dp)
-    )
+fun SectionHeader(
+    title: String,
+    action: String? = null,
+    onAction: (() -> Unit)? = null,
+    modifier: Modifier = Modifier
+) {
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = 20.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            text = title,
+            style = MaterialTheme.typography.headlineSmall,
+            color = MaterialTheme.colorScheme.onBackground,
+            modifier = Modifier.weight(1f)
+        )
+        if (action != null && onAction != null) {
+            Text(
+                text = action,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier
+                    .clip(CircleShape)
+                    .clickable(onClick = onAction)
+                    .padding(horizontal = 8.dp, vertical = 4.dp)
+            )
+        }
+    }
 }
 
+/** Big image card with a text overlay, like the reference "Night Drive" cards. */
 @Composable
-fun TrackCard(track: Track, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    Column(
+fun DiscoverCard(
+    track: Track,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    width: Dp = 232.dp,
+    height: Dp = 148.dp
+) {
+    Box(
         modifier = modifier
-            .width(140.dp)
+            .width(width)
+            .height(height)
+            .clip(RoundedCornerShape(22.dp))
+            .background(MaterialTheme.colorScheme.surfaceVariant)
             .clickable(onClick = onClick)
     ) {
-        Artwork(url = track.imageUrl, size = 140.dp, corner = 14.dp)
-        Spacer(Modifier.height(8.dp))
-        Text(
-            text = track.title,
-            style = MaterialTheme.typography.bodyMedium,
-            fontWeight = FontWeight.SemiBold,
-            color = TextPrimary,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
+        if (track.imageUrl.isNotBlank()) {
+            AsyncImage(
+                model = track.imageUrl,
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize()
+            )
+        }
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(
+                    Brush.verticalGradient(
+                        listOf(
+                            Color.Black.copy(alpha = 0.05f),
+                            Color.Black.copy(alpha = 0.35f),
+                            Color.Black.copy(alpha = 0.82f)
+                        )
+                    )
+                )
         )
-        Text(
-            text = track.artist,
-            style = MaterialTheme.typography.bodySmall,
-            color = TextSecondary,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
-        )
+        Column(
+            modifier = Modifier
+                .align(Alignment.BottomStart)
+                .padding(14.dp)
+        ) {
+            Text(
+                text = track.artist.uppercase(),
+                style = MaterialTheme.typography.labelSmall,
+                color = Color.White.copy(alpha = 0.85f),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Text(
+                text = track.title,
+                style = MaterialTheme.typography.titleLarge,
+                color = Color.White,
+                fontWeight = FontWeight.Bold,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
+            )
+            Spacer(Modifier.height(8.dp))
+            Surface(
+                color = Color.White.copy(alpha = 0.22f),
+                shape = CircleShape
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.PlayArrow,
+                        contentDescription = null,
+                        tint = Color.White,
+                        modifier = Modifier.size(14.dp)
+                    )
+                    Spacer(Modifier.width(4.dp))
+                    Text(
+                        text = "Play",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = Color.White
+                    )
+                }
+            }
+        }
     }
 }
 
@@ -131,25 +212,30 @@ fun TrackRow(
     Row(
         modifier = modifier
             .fillMaxWidth()
+            .clip(RoundedCornerShape(16.dp))
             .clickable(onClick = onClick)
             .padding(horizontal = 16.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Artwork(url = track.imageUrl, size = 48.dp, corner = 10.dp)
+        Artwork(url = track.imageUrl, size = 54.dp, corner = 14.dp)
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
             Text(
                 text = track.title,
                 style = MaterialTheme.typography.bodyLarge,
                 fontWeight = if (isPlayingNow) FontWeight.Bold else FontWeight.Medium,
-                color = if (isPlayingNow) Violet else TextPrimary,
+                color = if (isPlayingNow) {
+                    MaterialTheme.colorScheme.primary
+                } else {
+                    MaterialTheme.colorScheme.onBackground
+                },
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
             Text(
                 text = track.artist,
                 style = MaterialTheme.typography.bodySmall,
-                color = TextSecondary,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
@@ -160,19 +246,20 @@ fun TrackRow(
             Text(
                 text = track.durationLabel,
                 style = MaterialTheme.typography.bodySmall,
-                color = TextSecondary
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             IconButton(onClick = onLike) {
                 Icon(
                     imageVector = if (isLiked) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
                     contentDescription = if (isLiked) "Unlike" else "Like",
-                    tint = if (isLiked) Coral else TextSecondary
+                    tint = if (isLiked) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
         }
     }
 }
 
+/** Floating pill mini player. */
 @Composable
 fun MiniPlayer(
     state: PlayerUiState,
@@ -187,42 +274,35 @@ fun MiniPlayer(
     } else 0f
 
     Surface(
-        color = SurfaceTwo,
-        tonalElevation = 0.dp,
+        color = MaterialTheme.colorScheme.surface,
+        shape = RoundedCornerShape(22.dp),
+        shadowElevation = 10.dp,
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 10.dp, vertical = 6.dp)
-            .clip(RoundedCornerShape(16.dp))
+            .padding(horizontal = 14.dp, vertical = 6.dp)
+            .clip(RoundedCornerShape(22.dp))
             .clickable(onClick = onOpen)
     ) {
         Column {
-            LinearProgressIndicator(
-                progress = { fraction },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(2.dp),
-                color = Violet,
-                trackColor = Color.Transparent
-            )
             Row(
                 modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Artwork(url = track.imageUrl, size = 42.dp, corner = 8.dp)
+                Artwork(url = track.imageUrl, size = 42.dp, corner = 12.dp)
                 Spacer(Modifier.width(10.dp))
                 Column(Modifier.weight(1f)) {
                     Text(
                         text = track.title,
                         style = MaterialTheme.typography.bodyMedium,
                         fontWeight = FontWeight.SemiBold,
-                        color = TextPrimary,
+                        color = MaterialTheme.colorScheme.onSurface,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
                     Text(
                         text = track.artist,
                         style = MaterialTheme.typography.bodySmall,
-                        color = TextSecondary,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -231,16 +311,29 @@ fun MiniPlayer(
                     Icon(
                         imageVector = if (state.isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
                         contentDescription = if (state.isPlaying) "Pause" else "Play",
-                        tint = TextPrimary
+                        tint = MaterialTheme.colorScheme.onSurface
                     )
                 }
                 IconButton(onClick = onNext) {
                     Icon(
                         imageVector = Icons.Rounded.SkipNext,
                         contentDescription = "Next",
-                        tint = TextPrimary
+                        tint = MaterialTheme.colorScheme.onSurface
                     )
                 }
+            }
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(3.dp)
+                    .background(MaterialTheme.colorScheme.surfaceVariant)
+            ) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth(fraction)
+                        .height(3.dp)
+                        .background(MaterialTheme.colorScheme.primary)
+                )
             }
         }
     }
@@ -258,32 +351,73 @@ fun EmptyState(title: String, subtitle: String, modifier: Modifier = Modifier) {
         Icon(
             imageVector = Icons.Rounded.GraphicEq,
             contentDescription = null,
-            tint = Violet,
+            tint = MaterialTheme.colorScheme.primary,
             modifier = Modifier.size(44.dp)
         )
         Spacer(Modifier.height(12.dp))
-        Text(text = title, style = MaterialTheme.typography.titleMedium, color = TextPrimary)
+        Text(
+            text = title,
+            style = MaterialTheme.typography.titleMedium,
+            color = MaterialTheme.colorScheme.onBackground
+        )
         Spacer(Modifier.height(6.dp))
         Text(
             text = subtitle,
             style = MaterialTheme.typography.bodySmall,
-            color = TextSecondary
+            color = MaterialTheme.colorScheme.onSurfaceVariant
         )
     }
 }
 
 @Composable
-fun PillButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+fun PillButton(
+    text: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    filled: Boolean = true
+) {
     Surface(
-        color = Violet,
+        color = if (filled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant,
         shape = CircleShape,
-        modifier = modifier.clickable(onClick = onClick)
+        modifier = modifier
+            .clip(CircleShape)
+            .clickable(onClick = onClick)
     ) {
         Text(
             text = text,
             style = MaterialTheme.typography.titleMedium,
-            color = Color.White,
+            color = if (filled) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
             modifier = Modifier.padding(horizontal = 20.dp, vertical = 10.dp)
         )
+    }
+}
+
+/** Decorative waveform used on the player; bars left of [fraction] are orange. */
+@Composable
+fun Waveform(
+    fraction: Float,
+    modifier: Modifier = Modifier,
+    bars: Int = 46
+) {
+    val active = MaterialTheme.colorScheme.primary
+    val inactive = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.35f)
+
+    Canvas(modifier = modifier) {
+        if (bars <= 0) return@Canvas
+        val slot = size.width / bars
+        val barWidth = slot * 0.45f
+        for (index in 0 until bars) {
+            val wave = abs(sin(index * 1.7f)) * 0.6f + abs(sin(index * 0.53f)) * 0.4f
+            val barHeight = (size.height * (0.22f + 0.78f * wave)).coerceAtMost(size.height)
+            val left = index * slot + (slot - barWidth) / 2f
+            val top = (size.height - barHeight) / 2f
+            val color = if (index.toFloat() / bars <= fraction) active else inactive
+            drawRoundRect(
+                color = color,
+                topLeft = Offset(left, top),
+                size = Size(barWidth, barHeight),
+                cornerRadius = CornerRadius(barWidth / 2f, barWidth / 2f)
+            )
+        }
     }
 }

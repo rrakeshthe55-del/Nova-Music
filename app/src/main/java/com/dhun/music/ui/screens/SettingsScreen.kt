@@ -1,5 +1,7 @@
 package com.dhun.music.ui.screens
 
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -7,6 +9,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ArrowBack
@@ -14,18 +17,19 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.dhun.music.ui.components.PillButton
-import com.dhun.music.ui.theme.Mint
-import com.dhun.music.ui.theme.TextPrimary
-import com.dhun.music.ui.theme.TextSecondary
-import com.dhun.music.ui.theme.Violet
+import com.dhun.music.ui.theme.NovaOrange
+import com.dhun.music.ui.theme.Success
 import com.dhun.music.vm.SettingsViewModel
 
 @Composable
@@ -40,43 +44,56 @@ fun SettingsScreen(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(start = 4.dp, end = 16.dp, top = 6.dp),
+                .padding(start = 8.dp, end = 20.dp, top = 10.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             IconButton(onClick = onBack) {
                 Icon(
                     imageVector = Icons.Rounded.ArrowBack,
                     contentDescription = "Back",
-                    tint = TextPrimary
+                    tint = MaterialTheme.colorScheme.onBackground
                 )
             }
             Text(
                 text = "Settings",
-                style = MaterialTheme.typography.headlineSmall,
-                color = TextPrimary
+                style = MaterialTheme.typography.headlineMedium,
+                color = MaterialTheme.colorScheme.onBackground
             )
         }
 
-        Column(Modifier.padding(horizontal = 16.dp)) {
+        Column(Modifier.padding(horizontal = 20.dp)) {
+            Text(
+                text = "Appearance",
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onBackground
+            )
+            Spacer(Modifier.height(8.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                ThemeChip("System", state.themeMode == "system") { vm.setThemeMode("system") }
+                ThemeChip("Light", state.themeMode == "light") { vm.setThemeMode("light") }
+                ThemeChip("Dark", state.themeMode == "dark") { vm.setThemeMode("dark") }
+            }
+
+            Spacer(Modifier.height(26.dp))
             Text(
                 text = "Jamendo Client ID",
                 style = MaterialTheme.typography.titleMedium,
-                color = TextPrimary
+                color = MaterialTheme.colorScheme.onBackground
             )
             Spacer(Modifier.height(6.dp))
             Text(
                 text = "Free client id banayein devportal.jamendo.com par (Register > Create app), " +
                     "phir yahan paste karein. Isi id se app songs stream karta hai.",
                 style = MaterialTheme.typography.bodySmall,
-                color = TextSecondary
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             Spacer(Modifier.height(12.dp))
             OutlinedTextField(
                 value = state.clientId,
                 onValueChange = vm::onClientIdChange,
                 singleLine = true,
-                shape = RoundedCornerShape(14.dp),
-                placeholder = { Text("Paste client id", color = TextSecondary) },
+                shape = RoundedCornerShape(18.dp),
+                placeholder = { Text("Paste client id") },
                 modifier = Modifier.fillMaxWidth()
             )
             Spacer(Modifier.height(14.dp))
@@ -87,7 +104,7 @@ fun SettingsScreen(
                 Text(
                     text = "Client ID kaam kar rahi hai. Tracks load ho rahe hain.",
                     style = MaterialTheme.typography.bodySmall,
-                    color = Mint
+                    color = Success
                 )
             }
             if (state.error != null) {
@@ -103,22 +120,44 @@ fun SettingsScreen(
             Text(
                 text = "Credits",
                 style = MaterialTheme.typography.titleMedium,
-                color = TextPrimary
+                color = MaterialTheme.colorScheme.onBackground
             )
             Spacer(Modifier.height(6.dp))
             Text(
                 text = "Music by independent artists, streamed from Jamendo under Creative Commons " +
-                    "licences. Lyrics from LRCLIB. Jamendo ke terms ke mutabik artist ka naam " +
-                    "hamesha dikhaya jaata hai.",
+                    "licences. Lyrics from LRCLIB. Artist ka naam hamesha dikhaya jaata hai.",
                 style = MaterialTheme.typography.bodySmall,
-                color = TextSecondary
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             Spacer(Modifier.height(18.dp))
             Text(
-                text = "Dhun 1.0 · library device par hi save hoti hai",
+                text = "Nova 1.2 · library device par hi save hoti hai",
                 style = MaterialTheme.typography.labelSmall,
-                color = Violet
+                color = NovaOrange
             )
         }
+    }
+}
+
+@Composable
+private fun ThemeChip(label: String, selected: Boolean, onClick: () -> Unit) {
+    Surface(
+        color = if (selected) NovaOrange else MaterialTheme.colorScheme.surface,
+        shape = CircleShape,
+        modifier = Modifier
+            .clip(CircleShape)
+            .clickable(onClick = onClick)
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.bodyMedium,
+            fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
+            color = if (selected) {
+                MaterialTheme.colorScheme.onPrimary
+            } else {
+                MaterialTheme.colorScheme.onSurfaceVariant
+            },
+            modifier = Modifier.padding(horizontal = 18.dp, vertical = 9.dp)
+        )
     }
 }

@@ -193,7 +193,8 @@ class PlayerViewModel(
 data class SettingsUiState(
     val clientId: String = "",
     val saved: Boolean = false,
-    val error: String? = null
+    val error: String? = null,
+    val themeMode: String = "system"
 )
 
 class SettingsViewModel(
@@ -213,10 +214,19 @@ class SettingsViewModel(
                 }
             }
         }
+        viewModelScope.launch {
+            settings.themeMode.collect { mode ->
+                _state.value = _state.value.copy(themeMode = mode)
+            }
+        }
     }
 
     fun onClientIdChange(value: String) {
         _state.value = _state.value.copy(clientId = value, saved = false, error = null)
+    }
+
+    fun setThemeMode(mode: String) {
+        viewModelScope.launch { settings.setThemeMode(mode) }
     }
 
     fun save() {

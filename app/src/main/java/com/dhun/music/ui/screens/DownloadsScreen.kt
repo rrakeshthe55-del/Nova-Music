@@ -28,9 +28,7 @@ import com.dhun.music.ui.components.EmptyState
 import com.dhun.music.ui.components.PillButton
 import com.dhun.music.ui.components.TrackRow
 import com.dhun.music.ui.components.rememberVm
-import com.dhun.music.ui.theme.Coral
-import com.dhun.music.ui.theme.TextPrimary
-import com.dhun.music.ui.theme.TextSecondary
+import com.dhun.music.ui.theme.NovaOrange
 import com.dhun.music.vm.DownloadsViewModel
 import com.dhun.music.vm.LibraryViewModel
 import com.dhun.music.vm.PlayerViewModel
@@ -55,26 +53,26 @@ fun DownloadsScreen(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(start = 4.dp, end = 16.dp, top = 6.dp),
+                .padding(start = 8.dp, end = 20.dp, top = 10.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             IconButton(onClick = onBack) {
                 Icon(
                     imageVector = Icons.Rounded.ArrowBack,
                     contentDescription = "Back",
-                    tint = TextPrimary
+                    tint = MaterialTheme.colorScheme.onBackground
                 )
             }
             Column(Modifier.weight(1f)) {
                 Text(
                     text = "Downloads",
-                    style = MaterialTheme.typography.headlineSmall,
-                    color = TextPrimary
+                    style = MaterialTheme.typography.headlineMedium,
+                    color = MaterialTheme.colorScheme.onBackground
                 )
                 Text(
                     text = "${tracks.size} tracks offline available",
                     style = MaterialTheme.typography.bodySmall,
-                    color = TextSecondary
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
             if (tracks.isNotEmpty()) {
@@ -86,8 +84,8 @@ fun DownloadsScreen(
             Text(
                 text = "${progress.size} download chal raha hai…",
                 style = MaterialTheme.typography.bodySmall,
-                color = TextSecondary,
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp)
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = 20.dp, vertical = 6.dp)
             )
         }
 
@@ -112,7 +110,7 @@ fun DownloadsScreen(
                                 Icon(
                                     imageVector = Icons.Rounded.Delete,
                                     contentDescription = "Delete download",
-                                    tint = Coral,
+                                    tint = NovaOrange,
                                     modifier = Modifier.size(20.dp)
                                 )
                             }

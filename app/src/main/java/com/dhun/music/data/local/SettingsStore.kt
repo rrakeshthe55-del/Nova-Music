@@ -17,8 +17,11 @@ class SettingsStore(private val context: Context) {
     private val gson = Gson()
     private val clientIdKey = stringPreferencesKey("jamendo_client_id")
     private val recentKey = stringPreferencesKey("recent_searches")
+    private val themeKey = stringPreferencesKey("theme_mode")
 
     val clientId: Flow<String> = context.settingsDataStore.data.map { it[clientIdKey].orEmpty() }
+
+    val themeMode: Flow<String> = context.settingsDataStore.data.map { it[themeKey] ?: "system" }
 
     val recentSearches: Flow<List<String>> = context.settingsDataStore.data.map { prefs ->
         val raw = prefs[recentKey] ?: return@map emptyList()
@@ -29,6 +32,10 @@ class SettingsStore(private val context: Context) {
     }
 
     suspend fun currentClientId(): String = clientId.first()
+
+    suspend fun setThemeMode(mode: String) {
+        context.settingsDataStore.edit { it[themeKey] = mode }
+    }
 
     suspend fun setClientId(value: String) {
         context.settingsDataStore.edit { it[clientIdKey] = value.trim() }

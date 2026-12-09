@@ -28,11 +28,8 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.dhun.music.ui.components.PillButton
 import com.dhun.music.ui.components.rememberVm
-import com.dhun.music.ui.theme.Mint
-import com.dhun.music.ui.theme.SurfaceTwo
-import com.dhun.music.ui.theme.TextPrimary
-import com.dhun.music.ui.theme.TextSecondary
-import com.dhun.music.ui.theme.Violet
+import com.dhun.music.ui.theme.NovaOrange
+import com.dhun.music.ui.theme.Success
 import com.dhun.music.vm.AccountViewModel
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -53,20 +50,20 @@ fun AccountScreen(
     Column(
         modifier = modifier
             .fillMaxSize()
-            .padding(horizontal = 16.dp)
+            .padding(horizontal = 20.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onBack) {
                 Icon(
                     imageVector = Icons.Rounded.ArrowBack,
                     contentDescription = "Back",
-                    tint = TextPrimary
+                    tint = MaterialTheme.colorScheme.onBackground
                 )
             }
             Text(
                 text = "Account",
-                style = MaterialTheme.typography.headlineSmall,
-                color = TextPrimary
+                style = MaterialTheme.typography.headlineMedium,
+                color = MaterialTheme.colorScheme.onBackground
             )
         }
 
@@ -74,21 +71,21 @@ fun AccountScreen(
         Text(
             text = "Device profile",
             style = MaterialTheme.typography.titleMedium,
-            color = TextPrimary
+            color = MaterialTheme.colorScheme.onBackground
         )
         Spacer(Modifier.height(4.dp))
         Text(
             text = "Naam sirf is device par save hota hai — koi server, koi password nahi.",
             style = MaterialTheme.typography.bodySmall,
-            color = TextSecondary
+            color = MaterialTheme.colorScheme.onSurfaceVariant
         )
         Spacer(Modifier.height(10.dp))
         OutlinedTextField(
             value = nameInput,
             onValueChange = { nameInput = it },
             singleLine = true,
-            shape = RoundedCornerShape(14.dp),
-            placeholder = { Text("Aapka naam", color = TextSecondary) },
+            shape = RoundedCornerShape(18.dp),
+            placeholder = { Text("Aapka naam") },
             modifier = Modifier.fillMaxWidth()
         )
         Spacer(Modifier.height(8.dp))
@@ -98,13 +95,13 @@ fun AccountScreen(
         Text(
             text = "Cloud sync",
             style = MaterialTheme.typography.titleMedium,
-            color = TextPrimary
+            color = MaterialTheme.colorScheme.onBackground
         )
         Spacer(Modifier.height(4.dp))
         Text(
             text = "Backend: ${vm.backendName()}",
             style = MaterialTheme.typography.bodySmall,
-            color = TextSecondary
+            color = MaterialTheme.colorScheme.onSurfaceVariant
         )
 
         if (!state.cloudAvailable) {
@@ -114,7 +111,7 @@ fun AccountScreen(
                     "google-services.json app/ folder mein rakhein aur README ke \"Enable cloud sync\" " +
                     "steps follow karein. Jab tak ye nahi hota, library device par safe rehti hai.",
                 style = MaterialTheme.typography.bodySmall,
-                color = TextSecondary
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         } else if (!state.signedIn) {
             Spacer(Modifier.height(10.dp))
@@ -122,8 +119,8 @@ fun AccountScreen(
                 value = emailInput,
                 onValueChange = { emailInput = it },
                 singleLine = true,
-                shape = RoundedCornerShape(14.dp),
-                placeholder = { Text("Email", color = TextSecondary) },
+                shape = RoundedCornerShape(18.dp),
+                placeholder = { Text("Email") },
                 modifier = Modifier.fillMaxWidth()
             )
             Spacer(Modifier.height(8.dp))
@@ -131,17 +128,16 @@ fun AccountScreen(
                 value = passwordInput,
                 onValueChange = { passwordInput = it },
                 singleLine = true,
-                shape = RoundedCornerShape(14.dp),
+                shape = RoundedCornerShape(18.dp),
                 visualTransformation = PasswordVisualTransformation(),
-                placeholder = { Text("Password (6+ characters)", color = TextSecondary) },
+                placeholder = { Text("Password (6+ characters)") },
                 modifier = Modifier.fillMaxWidth()
             )
             Spacer(Modifier.height(10.dp))
-            Row {
+            Row(verticalAlignment = Alignment.CenterVertically) {
                 PillButton(text = "Sign in", onClick = { vm.signIn(emailInput, passwordInput) })
-                Spacer(Modifier.height(0.dp))
                 TextButton(onClick = { vm.signUp(emailInput, passwordInput) }) {
-                    Text(text = "Create account", color = Violet)
+                    Text(text = "Create account", color = NovaOrange)
                 }
             }
         } else {
@@ -149,16 +145,16 @@ fun AccountScreen(
             Text(
                 text = state.email,
                 style = MaterialTheme.typography.bodyMedium,
-                color = Mint
+                color = Success
             )
             Spacer(Modifier.height(10.dp))
-            Row {
+            Row(verticalAlignment = Alignment.CenterVertically) {
                 PillButton(text = "Backup now", onClick = vm::syncNow)
                 TextButton(onClick = vm::restore) {
-                    Text(text = "Restore", color = Violet)
+                    Text(text = "Restore", color = NovaOrange)
                 }
                 TextButton(onClick = vm::signOut) {
-                    Text(text = "Sign out", color = TextSecondary)
+                    Text(text = "Sign out", color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
         }
@@ -170,7 +166,7 @@ fun AccountScreen(
             Text(
                 text = "Last sync: $formatted",
                 style = MaterialTheme.typography.bodySmall,
-                color = TextSecondary
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
 
@@ -179,7 +175,7 @@ fun AccountScreen(
             Text(
                 text = "Kaam chal raha hai…",
                 style = MaterialTheme.typography.bodySmall,
-                color = Violet
+                color = NovaOrange
             )
         }
 
@@ -188,7 +184,7 @@ fun AccountScreen(
             Text(
                 text = state.message ?: "",
                 style = MaterialTheme.typography.bodySmall,
-                color = if (state.signedIn) Mint else TextSecondary
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
 
@@ -197,7 +193,7 @@ fun AccountScreen(
             text = "Downloads device ke app storage mein rehte hain. Cloud sync sirf liked songs " +
                 "aur playlists ka backup karta hai.",
             style = MaterialTheme.typography.bodySmall,
-            color = TextSecondary
+            color = MaterialTheme.colorScheme.onSurfaceVariant
         )
         Spacer(Modifier.height(20.dp))
     }

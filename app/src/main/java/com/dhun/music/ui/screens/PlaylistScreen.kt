@@ -1,6 +1,6 @@
 package com.dhun.music.ui.screens
 
-import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
@@ -29,9 +28,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.dhun.music.ui.components.EmptyState
 import com.dhun.music.ui.components.PillButton
 import com.dhun.music.ui.components.TrackRow
-import com.dhun.music.ui.theme.Coral
-import com.dhun.music.ui.theme.TextPrimary
-import com.dhun.music.ui.theme.TextSecondary
+import com.dhun.music.ui.theme.NovaOrange
 import com.dhun.music.vm.LibraryViewModel
 import com.dhun.music.vm.PlayerViewModel
 
@@ -57,48 +54,42 @@ fun PlaylistScreen(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(start = 4.dp, end = 16.dp, top = 6.dp),
+                .padding(start = 8.dp, end = 20.dp, top = 10.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             IconButton(onClick = onBack) {
                 Icon(
                     imageVector = Icons.Rounded.ArrowBack,
                     contentDescription = "Back",
-                    tint = TextPrimary
+                    tint = MaterialTheme.colorScheme.onBackground
                 )
             }
             Column(Modifier.weight(1f)) {
                 Text(
                     text = title,
-                    style = MaterialTheme.typography.headlineSmall,
-                    color = TextPrimary
+                    style = MaterialTheme.typography.headlineMedium,
+                    color = MaterialTheme.colorScheme.onBackground
                 )
                 Text(
                     text = "${tracks.size} tracks",
                     style = MaterialTheme.typography.bodySmall,
-                    color = TextSecondary
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
             if (tracks.isNotEmpty()) {
-                PillButton(
-                    text = "Play",
-                    onClick = { player.playList(tracks, 0) }
-                )
+                PillButton(text = "Play", onClick = { player.playList(tracks, 0) })
             }
         }
 
         if (!isLiked && playlist != null) {
-            Row(
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                Text(
-                    text = "Delete playlist",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = Coral,
-                    modifier = Modifier.padding(vertical = 6.dp)
-                )
-            }
+            Text(
+                text = "Delete playlist",
+                style = MaterialTheme.typography.bodySmall,
+                color = NovaOrange,
+                modifier = Modifier
+                    .clickable { lib.deletePlaylist(playlistId) }
+                    .padding(horizontal = 20.dp, vertical = 6.dp)
+            )
         }
 
         Spacer(Modifier.height(6.dp))
@@ -109,7 +100,7 @@ fun PlaylistScreen(
                 subtitle = if (isLiked) {
                     "Kisi bhi track ke heart icon par tap karein."
                 } else {
-                    "Track ke player screen se \"Add to playlist\" use karein."
+                    "Player screen se \"Add to playlist\" use karein."
                 }
             )
         } else {
@@ -122,16 +113,14 @@ fun PlaylistScreen(
                         onClick = { player.playList(tracks, index) },
                         onLike = { lib.toggleLike(track) },
                         trailing = {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                if (!isLiked) {
-                                    IconButton(onClick = { lib.removeFromPlaylist(playlistId, track.id) }) {
-                                        Icon(
-                                            imageVector = Icons.Rounded.Close,
-                                            contentDescription = "Remove",
-                                            tint = TextSecondary,
-                                            modifier = Modifier.size(18.dp)
-                                        )
-                                    }
+                            if (!isLiked) {
+                                IconButton(onClick = { lib.removeFromPlaylist(playlistId, track.id) }) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.Close,
+                                        contentDescription = "Remove",
+                                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        modifier = Modifier.size(18.dp)
+                                    )
                                 }
                             }
                         }
