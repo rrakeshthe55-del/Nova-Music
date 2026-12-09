@@ -29,6 +29,9 @@ import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -54,6 +57,7 @@ fun SettingsScreen(
     modifier: Modifier = Modifier
 ) {
     val state by vm.state.collectAsStateWithLifecycle()
+    var translatorInput by remember(state.translatorUrl) { mutableStateOf(state.translatorUrl) }
 
     Column(modifier = modifier.fillMaxSize()) {
         Row(
@@ -312,6 +316,52 @@ fun SettingsScreen(
             SettingsLink(title = "Backup & restore", subtitle = "Liked songs, playlists, settings", onClick = onOpenBackup)
             Spacer(Modifier.height(8.dp))
             SettingsLink(title = "Storage & cache", subtitle = "Kitni jagah, cache clear", onClick = onOpenStorage)
+
+            Spacer(Modifier.height(20.dp))
+            Text(
+                text = "Lyrics translation",
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onBackground
+            )
+            Spacer(Modifier.height(6.dp))
+            Text(
+                text = "Apna LibreTranslate server URL daalein. Koi key app mein nahi hai; URL khaali ho to translation band rehti hai.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Spacer(Modifier.height(8.dp))
+            OutlinedTextField(
+                value = translatorInput,
+                onValueChange = { translatorInput = it },
+                singleLine = true,
+                shape = RoundedCornerShape(16.dp),
+                placeholder = { Text("https://translate.example.com") },
+                modifier = Modifier.fillMaxWidth()
+            )
+            Spacer(Modifier.height(8.dp))
+            PillButton(text = "Save server", onClick = { vm.setTranslatorUrl(translatorInput) })
+            Spacer(Modifier.height(10.dp))
+            Text(
+                text = "Translate to",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Spacer(Modifier.height(6.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf("hi" to "Hindi", "en" to "English", "bn" to "Bengali").forEach { option ->
+                    ThemeChip(option.second, state.translationTarget == option.first) {
+                        vm.setTranslationTarget(option.first)
+                    }
+                }
+            }
+            Spacer(Modifier.height(6.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf("ta" to "Tamil", "es" to "Spanish", "fr" to "French").forEach { option ->
+                    ThemeChip(option.second, state.translationTarget == option.first) {
+                        vm.setTranslationTarget(option.first)
+                    }
+                }
+            }
 
             Spacer(Modifier.height(20.dp))
             Text(
