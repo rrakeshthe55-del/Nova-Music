@@ -5,6 +5,7 @@ import com.dhun.music.data.local.AccountRepository
 import androidx.room.Room
 import com.dhun.music.data.local.DownloadRepository
 import com.dhun.music.data.local.NovaDatabase
+import com.dhun.music.data.local.QueueStore
 import com.dhun.music.data.local.LibraryRepository
 import com.dhun.music.data.local.SettingsStore
 import com.dhun.music.data.remote.LyricsRepository
@@ -70,10 +71,14 @@ class Graph(application: Application) {
         )
     )
 
+    private val queueStore = QueueStore(application)
+
     val player = PlayerConnection(
         context = application,
         scope = scope,
         localPath = { trackId -> downloads.localPath(trackId) },
-        radio = { seed -> music.similar(seed.id) }
+        radio = { seed -> music.similar(seed.id) },
+        persistQueue = { tracks, index, position -> queueStore.save(tracks, index, position) },
+        savedQueue = { queueStore.load() }
     )
 }

@@ -217,6 +217,14 @@ class PlayerViewModel(
 
     fun clearQueue() = player.clearQueue()
 
+    fun setPlaybackSpeed(speed: Float) = player.setPlaybackSpeed(speed)
+
+    fun startSleepTimer(minutes: Int) = player.startSleepTimer(minutes)
+
+    fun stopAfterCurrentTrack() = player.stopAfterCurrentTrack()
+
+    fun cancelSleepTimer() = player.cancelSleepTimer()
+
     fun download(track: Track) = downloads.download(track)
 
     fun removeDownload(trackId: String) = downloads.remove(trackId)

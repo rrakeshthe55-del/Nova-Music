@@ -28,6 +28,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ArrowDownward
 import androidx.compose.material.icons.rounded.ArrowUpward
+import androidx.compose.material.icons.rounded.Bedtime
+import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.DownloadDone
@@ -45,6 +47,7 @@ import androidx.compose.material.icons.rounded.RepeatOne
 import androidx.compose.material.icons.rounded.Shuffle
 import androidx.compose.material.icons.rounded.SkipNext
 import androidx.compose.material.icons.rounded.SkipPrevious
+import androidx.compose.material.icons.rounded.Speed
 import androidx.compose.material.icons.rounded.VolumeUp
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -389,20 +392,22 @@ private fun ClassicPlayer(
             )
         }
 
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(vertical = 4.dp),
+        LazyRow(
+            modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            PlayerChip(Icons.Rounded.Lyrics, "Lyrics", true, onLyrics)
-            PlayerChip(Icons.Rounded.QueueMusic, "Queue ${state.queue.size}", true, onQueue)
-            PlayerChip(
-                Icons.Rounded.Radio,
-                if (state.radioEnabled) "Radio on" else "Radio off",
-                state.radioEnabled,
-                { player.setRadioEnabled(!state.radioEnabled) }
-            )
+            item { PlayerChip(Icons.Rounded.Lyrics, "Lyrics", true, onLyrics) }
+            item { PlayerChip(Icons.Rounded.QueueMusic, "Queue ${state.queue.size}", true, onQueue) }
+            item {
+                PlayerChip(
+                    Icons.Rounded.Radio,
+                    if (state.radioEnabled) "Radio on" else "Radio off",
+                    state.radioEnabled,
+                    { player.setRadioEnabled(!state.radioEnabled) }
+                )
+            }
+            item { SpeedChip(state = state, player = player) }
+            item { SleepChip(state = state, player = player) }
         }
 
         Spacer(Modifier.height(6.dp))
@@ -580,15 +585,19 @@ private fun MinimalPlayer(
             }
         }
         Spacer(Modifier.height(10.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            PlayerChip(Icons.Rounded.Lyrics, "Lyrics", true, onLyrics)
-            PlayerChip(Icons.Rounded.QueueMusic, "Queue", true, onQueue)
-            PlayerChip(
-                Icons.Rounded.Favorite,
-                if (liked) "Liked" else "Like",
-                liked,
-                { lib.toggleLike(track) }
-            )
+        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            item { PlayerChip(Icons.Rounded.Lyrics, "Lyrics", true, onLyrics) }
+            item { PlayerChip(Icons.Rounded.QueueMusic, "Queue", true, onQueue) }
+            item {
+                PlayerChip(
+                    Icons.Rounded.Favorite,
+                    if (liked) "Liked" else "Like",
+                    liked,
+                    { lib.toggleLike(track) }
+                )
+            }
+            item { SpeedChip(state = state, player = player) }
+            item { SleepChip(state = state, player = player) }
         }
         Spacer(Modifier.weight(0.6f))
     }
@@ -783,20 +792,24 @@ private fun ImmersivePlayer(
                 }
             }
 
-            Row(
+            LazyRow(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(vertical = 10.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                PlayerChip(Icons.Rounded.Lyrics, "Lyrics", true, onLyrics)
-                PlayerChip(Icons.Rounded.QueueMusic, "Queue", true, onQueue)
-                PlayerChip(
-                    Icons.Rounded.Favorite,
-                    if (liked) "Liked" else "Like",
-                    liked,
-                    { lib.toggleLike(track) }
-                )
+                item { PlayerChip(Icons.Rounded.Lyrics, "Lyrics", true, onLyrics) }
+                item { PlayerChip(Icons.Rounded.QueueMusic, "Queue", true, onQueue) }
+                item {
+                    PlayerChip(
+                        Icons.Rounded.Favorite,
+                        if (liked) "Liked" else "Like",
+                        liked,
+                        { lib.toggleLike(track) }
+                    )
+                }
+                item { SpeedChip(state = state, player = player) }
+                item { SleepChip(state = state, player = player) }
             }
             Spacer(Modifier.height(16.dp))
         }
@@ -1059,6 +1072,184 @@ private fun Modifier.playerGestures(
             totalY += amount.y
         }
     )
+}
+
+private fun speedLabel(speed: Float): String {
+    val rounded = kotlin.math.round(speed * 100f) / 100f
+    return if (rounded == rounded.toInt().toFloat()) "${rounded.toInt()}x" else "${rounded}x"
+}
+
+private fun sleepLabel(state: PlayerUiState): String = when {
+    state.sleepEndOfTrack -> "Sleep: track end"
+    state.sleepRemainingSec > 0 ->
+        "Sleep ${state.sleepRemainingSec / 60}:${"%02d".format(state.sleepRemainingSec % 60)}"
+    else -> "Sleep"
+}
+
+@Composable
+private fun SpeedChip(state: PlayerUiState, player: PlayerViewModel) {
+    var show by remember { mutableStateOf(false) }
+    PlayerChip(
+        icon = Icons.Rounded.Speed,
+        label = speedLabel(state.playbackSpeed),
+        active = state.playbackSpeed != 1f,
+        onClick = { show = true }
+    )
+    if (show) {
+        SpeedSheet(
+            current = state.playbackSpeed,
+            onPick = {
+                player.setPlaybackSpeed(it)
+                show = false
+            },
+            onClose = { show = false }
+        )
+    }
+}
+
+@Composable
+private fun SleepChip(state: PlayerUiState, player: PlayerViewModel) {
+    var show by remember { mutableStateOf(false) }
+    PlayerChip(
+        icon = Icons.Rounded.Bedtime,
+        label = sleepLabel(state),
+        active = state.sleepRemainingSec > 0 || state.sleepEndOfTrack,
+        onClick = { show = true }
+    )
+    if (show) {
+        SleepSheet(
+            state = state,
+            onPick = {
+                player.startSleepTimer(it)
+                show = false
+            },
+            onEndOfTrack = {
+                player.stopAfterCurrentTrack()
+                show = false
+            },
+            onCancel = {
+                player.cancelSleepTimer()
+                show = false
+            },
+            onClose = { show = false }
+        )
+    }
+}
+
+@Composable
+private fun SpeedSheet(current: Float, onPick: (Float) -> Unit, onClose: () -> Unit) {
+    ModalBottomSheet(
+        onDismissRequest = onClose,
+        containerColor = MaterialTheme.colorScheme.surface
+    ) {
+        Column(Modifier.padding(horizontal = 20.dp, vertical = 8.dp)) {
+            Text(
+                text = "Playback speed",
+                style = MaterialTheme.typography.headlineSmall,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+            Spacer(Modifier.height(8.dp))
+            listOf(0.5f, 0.75f, 1f, 1.25f, 1.5f, 1.75f, 2f).forEach { speed ->
+                val selected = kotlin.math.abs(speed - current) < 0.01f
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(14.dp))
+                        .clickable { onPick(speed) }
+                        .padding(horizontal = 8.dp, vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = speedLabel(speed),
+                        style = MaterialTheme.typography.titleMedium,
+                        color = if (selected) {
+                            MaterialTheme.colorScheme.primary
+                        } else {
+                            MaterialTheme.colorScheme.onSurface
+                        },
+                        modifier = Modifier.weight(1f)
+                    )
+                    if (selected) {
+                        Icon(
+                            imageVector = Icons.Rounded.Check,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary
+                        )
+                    }
+                }
+            }
+            Spacer(Modifier.height(12.dp))
+        }
+    }
+}
+
+@Composable
+private fun SleepSheet(
+    state: PlayerUiState,
+    onPick: (Int) -> Unit,
+    onEndOfTrack: () -> Unit,
+    onCancel: () -> Unit,
+    onClose: () -> Unit
+) {
+    ModalBottomSheet(
+        onDismissRequest = onClose,
+        containerColor = MaterialTheme.colorScheme.surface
+    ) {
+        Column(Modifier.padding(horizontal = 20.dp, vertical = 8.dp)) {
+            Text(
+                text = "Sleep timer",
+                style = MaterialTheme.typography.headlineSmall,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+            if (state.sleepRemainingSec > 0) {
+                Text(
+                    text = "Bacha hua: ${state.sleepRemainingSec / 60} min ${state.sleepRemainingSec % 60} sec",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.primary
+                )
+            }
+            if (state.sleepEndOfTrack) {
+                Text(
+                    text = "Current track khatam hote hi playback ruk jayega.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.primary
+                )
+            }
+            Spacer(Modifier.height(10.dp))
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                items(listOf(5, 10, 15, 30, 45, 60)) { minutes ->
+                    PlayerChip(
+                        icon = Icons.Rounded.Bedtime,
+                        label = "$minutes min",
+                        active = false,
+                        onClick = { onPick(minutes) }
+                    )
+                }
+            }
+            Spacer(Modifier.height(14.dp))
+            Text(
+                text = "Stop after current track",
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(14.dp))
+                    .clickable(onClick = onEndOfTrack)
+                    .padding(vertical = 12.dp, horizontal = 8.dp)
+            )
+            Text(
+                text = "Turn off timer",
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(14.dp))
+                    .clickable(onClick = onCancel)
+                    .padding(vertical = 12.dp, horizontal = 8.dp)
+            )
+            Spacer(Modifier.height(16.dp))
+        }
+    }
 }
 
 @Composable

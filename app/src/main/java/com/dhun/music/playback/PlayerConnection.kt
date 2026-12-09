@@ -30,7 +30,10 @@ data class PlayerUiState(
     val currentIndex: Int = 0,
     val volume: Float = 1f,
     val radioEnabled: Boolean = true,
-    val radioLoading: Boolean = false
+    val radioLoading: Boolean = false,
+    val playbackSpeed: Float = 1f,
+    val sleepRemainingSec: Int = 0,
+    val sleepEndOfTrack: Boolean = false
 )
 
 /**
@@ -44,7 +47,9 @@ class PlayerConnection(
     private val context: Context,
     private val scope: CoroutineScope,
     private val localPath: (String) -> String?,
-    private val radio: suspend (Track) -> List<Track>
+    private val radio: suspend (Track) -> List<Track>,
+    private val persistQueue: (List<Track>, Int, Long) -> Unit = { _, _, _ -> },
+    private val savedQueue: suspend () -> com.dhun.music.data.local.SavedQueue? = { null }
 ) {
 
     private var controllerFuture: ListenableFuture<MediaController>? = null
@@ -59,6 +64,10 @@ class PlayerConnection(
 
     private var radioLoading = false
     private var radioEnabled = true
+    private var sleepJob: kotlinx.coroutines.Job? = null
+    private var sleepEndOfTrack = false
+    private var sleepDeadlineMs = 0L
+    private var lastQueueSignature = ""
 
     fun connect() {
         if (controller != null || controllerFuture != null) return
@@ -79,10 +88,35 @@ class PlayerConnection(
                         loadRadioTracks()
                     }
                 }
+
+                override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
+                    if (sleepEndOfTrack) {
+                        sleepEndOfTrack = false
+                        connected.pause()
+                        publish()
+                    }
+                }
             })
             publish()
             startTicker()
+            runCatching { savedQueue() }.getOrNull()?.let { saved ->
+                if (connected.mediaItemCount == 0 && saved.tracks.isNotEmpty()) {
+                    restoreQueue(saved.tracks, saved.index, saved.positionMs)
+                }
+            }
         }
+    }
+
+    /** Puts a saved queue back without starting playback. */
+    fun restoreQueue(tracks: List<Track>, index: Int, positionMs: Long) {
+        val current = controller ?: return
+        val playable = tracks.filter { it.streamUrl.isNotBlank() }
+        if (playable.isEmpty()) return
+        playable.forEach { knownTracks[it.id] = it }
+        val safeIndex = index.coerceIn(0, playable.lastIndex)
+        current.setMediaItems(playable.map { mediaItemFor(it) }, safeIndex, positionMs)
+        current.prepare()
+        publish()
     }
 
     private fun startTicker() {
@@ -165,8 +199,19 @@ class PlayerConnection(
             currentIndex = current.currentMediaItemIndex,
             volume = current.volume,
             radioEnabled = radioEnabled,
-            radioLoading = radioLoading
+            radioLoading = radioLoading,
+            playbackSpeed = current.playbackSpeed,
+            sleepRemainingSec = sleepRemaining(),
+            sleepEndOfTrack = sleepEndOfTrack
         )
+
+        val signature = queue.joinToString(",") { it.id } + "#" + current.currentMediaItemIndex
+        if (signature != lastQueueSignature) {
+            lastQueueSignature = signature
+            if (queue.isNotEmpty()) {
+                persistQueue(queue, current.currentMediaItemIndex, current.currentPosition)
+            }
+        }
     }
 
     fun playTracks(tracks: List<Track>, startIndex: Int) {
@@ -290,6 +335,54 @@ class PlayerConnection(
             it.volume = volume.coerceIn(0f, 1f)
             _state.value = _state.value.copy(volume = it.volume)
         }
+    }
+
+    fun setPlaybackSpeed(speed: Float) {
+        controller?.let {
+            it.setPlaybackSpeed(speed.coerceIn(0.5f, 2f))
+            publish()
+        }
+    }
+
+    private fun sleepRemaining(): Int {
+        if (sleepDeadlineMs <= 0L) return 0
+        val left = sleepDeadlineMs - System.currentTimeMillis()
+        return if (left <= 0L) 0 else (left / 1000L).toInt()
+    }
+
+    fun startSleepTimer(minutes: Int) {
+        sleepJob?.cancel()
+        sleepEndOfTrack = false
+        sleepDeadlineMs = System.currentTimeMillis() + minutes * 60_000L
+        publish()
+        sleepJob = scope.launch {
+            while (true) {
+                val remaining = sleepRemaining()
+                _state.value = _state.value.copy(sleepRemainingSec = remaining)
+                if (remaining <= 0) {
+                    controller?.pause()
+                    sleepDeadlineMs = 0L
+                    _state.value = _state.value.copy(sleepRemainingSec = 0)
+                    publish()
+                    break
+                }
+                delay(1000L)
+            }
+        }
+    }
+
+    fun stopAfterCurrentTrack() {
+        sleepJob?.cancel()
+        sleepDeadlineMs = 0L
+        sleepEndOfTrack = true
+        publish()
+    }
+
+    fun cancelSleepTimer() {
+        sleepJob?.cancel()
+        sleepDeadlineMs = 0L
+        sleepEndOfTrack = false
+        publish()
     }
 
     fun setRadioEnabled(enabled: Boolean) {
