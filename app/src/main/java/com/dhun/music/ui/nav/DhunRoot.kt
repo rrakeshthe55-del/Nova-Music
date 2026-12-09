@@ -152,6 +152,7 @@ fun DhunRoot() {
                     HomeScreen(
                         vm = homeVm,
                         player = playerVm,
+                        lib = libraryVm,
                         onOpenSettings = { navController.navigate("settings") },
                         onOpenSearch = { navController.switchTab("search") }
                     )
