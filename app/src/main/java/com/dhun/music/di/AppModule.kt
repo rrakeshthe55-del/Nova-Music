@@ -12,6 +12,7 @@ import com.dhun.music.data.local.PlayCountDao
 import com.dhun.music.data.local.QueueStore
 import com.dhun.music.data.local.RecentPlayDao
 import com.dhun.music.data.local.SettingsStore
+import com.dhun.music.data.lyrics.LyricsTranslator
 import com.dhun.music.data.local.StorageManager
 import com.dhun.music.data.remote.LyricsRepository
 import com.dhun.music.data.remote.Network
@@ -103,6 +104,11 @@ object AppModule {
     @Provides
     @Singleton
     fun lyricsRepository(): LyricsRepository = LyricsRepository(Network.lyrics)
+
+    @Provides
+    @Singleton
+    fun lyricsTranslator(settings: SettingsStore): LyricsTranslator =
+        LyricsTranslator(Network.http, Gson(), settings)
 
     @Provides
     @Singleton

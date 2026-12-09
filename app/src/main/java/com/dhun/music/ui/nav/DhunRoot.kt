@@ -58,6 +58,7 @@ import com.dhun.music.ui.screens.BackupScreen
 import com.dhun.music.ui.screens.DeveloperScreen
 import com.dhun.music.ui.screens.DownloadsScreen
 import com.dhun.music.ui.screens.EqualizerScreen
+import com.dhun.music.ui.screens.FullscreenLyricsScreen
 import com.dhun.music.ui.screens.HomeScreen
 import com.dhun.music.ui.screens.LIKED_PLAYLIST_ID
 import com.dhun.music.ui.screens.LibraryScreen
@@ -235,7 +236,14 @@ fun DhunRoot() {
                         },
                         onOpenAlbum = { id, name ->
                             navController.navigate("album/${Uri.encode(id)}?name=${Uri.encode(name)}")
-                        }
+                        },
+                        onOpenFullscreenLyrics = { navController.navigate("lyrics") }
+                    )
+                }
+                composable("lyrics") {
+                    FullscreenLyricsScreen(
+                        player = playerVm,
+                        onBack = { navController.popBackStack() }
                     )
                 }
                 composable(

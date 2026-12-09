@@ -119,6 +119,7 @@ fun PlayerScreen(
     onBack: () -> Unit,
     onOpenArtist: (String, String) -> Unit,
     onOpenAlbum: (String, String) -> Unit,
+    onOpenFullscreenLyrics: () -> Unit,
     layout: String = "classic",
     modifier: Modifier = Modifier
 ) {
@@ -373,6 +374,10 @@ fun PlayerScreen(
                 onOffsetChange = { player.setLyricsOffset(it) },
                 onSeek = { lineTime ->
                     player.seekTo((lineTime + lyricsOffset).coerceAtLeast(0L))
+                },
+                onFullscreen = {
+                    showLyrics = false
+                    onOpenFullscreenLyrics()
                 }
             )
         }
@@ -1444,7 +1449,8 @@ private fun LyricsSheet(
     positionMs: Long,
     offsetMs: Int,
     onOffsetChange: (Int) -> Unit,
-    onSeek: (Long) -> Unit
+    onSeek: (Long) -> Unit,
+    onFullscreen: () -> Unit
 ) {
     val effectivePosition = (positionMs - offsetMs).coerceAtLeast(0L)
     val primary = MaterialTheme.colorScheme.primary
@@ -1474,6 +1480,10 @@ private fun LyricsSheet(
             }
             TextButton(onClick = { onOffsetChange(0) }) {
                 Text(text = "Reset", color = muted)
+            }
+            Spacer(Modifier.weight(1f))
+            TextButton(onClick = onFullscreen) {
+                Text(text = "Fullscreen", color = primary)
             }
         }
         Text(
