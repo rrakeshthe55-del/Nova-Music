@@ -76,6 +76,10 @@ class PlayerConnection(
     private var sleepDeadlineMs = 0L
     private var lastQueueSignature = ""
     private var retryCount = 0
+    private var crossfadeEnabled = false
+    private var crossfadeMs = 6000L
+    private var userVolume = 1f
+    private var fadeInUntilMs = 0L
 
     private val _fallbackOffer = MutableStateFlow<AlternativeOffer?>(null)
     val fallbackOffer: StateFlow<AlternativeOffer?> = _fallbackOffer.asStateFlow()
@@ -124,6 +128,9 @@ class PlayerConnection(
                 }
 
                 override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
+                    if (crossfadeEnabled && crossfadeMs > 0L) {
+                        fadeInUntilMs = System.currentTimeMillis() + crossfadeMs
+                    }
                     if (sleepEndOfTrack) {
                         sleepEndOfTrack = false
                         connected.pause()
@@ -162,6 +169,7 @@ class PlayerConnection(
                         positionMs = current.currentPosition.coerceAtLeast(0L),
                         durationMs = current.duration.coerceAtLeast(0L)
                     )
+                    applyFadeVolume()
                 }
                 delay(500L)
             }
@@ -231,7 +239,7 @@ class PlayerConnection(
             repeatMode = current.repeatMode,
             queue = queue,
             currentIndex = current.currentMediaItemIndex,
-            volume = current.volume,
+            volume = userVolume,
             radioEnabled = radioEnabled,
             radioLoading = radioLoading,
             playbackSpeed = current.playbackParameters.speed,
@@ -365,9 +373,41 @@ class PlayerConnection(
     }
 
     fun setVolume(volume: Float) {
-        controller?.let {
-            it.volume = volume.coerceIn(0f, 1f)
-            _state.value = _state.value.copy(volume = it.volume)
+        userVolume = volume.coerceIn(0f, 1f)
+        _state.value = _state.value.copy(volume = userVolume)
+        applyFadeVolume()
+    }
+
+    fun setCrossfade(enabled: Boolean, seconds: Int) {
+        crossfadeEnabled = enabled
+        crossfadeMs = (seconds.coerceIn(0, 12) * 1000L)
+        if (!enabled) {
+            fadeInUntilMs = 0L
+            controller?.let { it.volume = userVolume }
+        }
+    }
+
+    /**
+     * Fade-out as the track ends and fade-in as the next one starts. This is a
+     * volume ramp on one player, not two overlapping players.
+     */
+    private fun applyFadeVolume() {
+        val current = controller ?: return
+        var factor = 1f
+        if (crossfadeEnabled && crossfadeMs > 0L) {
+            val now = System.currentTimeMillis()
+            if (now < fadeInUntilMs) {
+                factor = ((crossfadeMs - (fadeInUntilMs - now)).toFloat() / crossfadeMs).coerceIn(0f, 1f)
+            } else if (current.duration > 0L) {
+                val remaining = current.duration - current.currentPosition
+                if (remaining in 0L..crossfadeMs) {
+                    factor = (remaining.toFloat() / crossfadeMs).coerceIn(0f, 1f)
+                }
+            }
+        }
+        val target = (userVolume * factor).coerceIn(0f, 1f)
+        if (kotlin.math.abs(current.volume - target) > 0.01f) {
+            current.volume = target
         }
     }
 

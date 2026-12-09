@@ -14,7 +14,8 @@ import kotlinx.coroutines.coroutineScope
  */
 class JamendoSource(
     private val api: JamendoApi,
-    private val settings: SettingsStore
+    private val settings: SettingsStore,
+    private val quality: com.dhun.music.data.local.NetworkQualityProvider
 ) : MusicSource {
 
     override val info = SourceInfo(
@@ -36,12 +37,20 @@ class JamendoSource(
 
     private suspend fun requireId(): String? = clientId().takeIf { it.isNotBlank() }
 
+    private suspend fun format(): String = quality.current().jamendoFormat
+
     override suspend fun searchTracks(query: String, limit: Int): List<Track> {
         val id = requireId() ?: return emptyList()
         val cleaned = query.trim()
         if (cleaned.isEmpty()) return emptyList()
         return runCatching {
-            api.tracks(clientId = id, search = cleaned, limit = limit, order = "relevance")
+            api.tracks(
+                clientId = id,
+                search = cleaned,
+                limit = limit,
+                order = "relevance",
+                audioFormat = format()
+            )
                 .results.mapNotNull { it.toTrack() }
                 .map { it.copy(provider = info.name) }
         }.getOrDefault(emptyList())
@@ -50,7 +59,7 @@ class JamendoSource(
     override suspend fun trending(limit: Int): List<Track> {
         val id = requireId() ?: return emptyList()
         return runCatching {
-            api.tracks(clientId = id, limit = limit, order = "popularity_month")
+            api.tracks(clientId = id, limit = limit, order = "popularity_month", audioFormat = format())
                 .results.mapNotNull { it.toTrack() }
                 .map { it.copy(provider = info.name) }
         }.getOrDefault(emptyList())
@@ -59,7 +68,7 @@ class JamendoSource(
     override suspend fun newReleases(limit: Int): List<Track> {
         val id = requireId() ?: return emptyList()
         return runCatching {
-            api.tracks(clientId = id, limit = limit, order = "releasedate_desc")
+            api.tracks(clientId = id, limit = limit, order = "releasedate_desc", audioFormat = format())
                 .results.mapNotNull { it.toTrack() }
                 .map { it.copy(provider = info.name) }
         }.getOrDefault(emptyList())
@@ -76,7 +85,8 @@ class JamendoSource(
                         limit = 20,
                         tags = tag,
                         order = "popularity_week",
-                        groupBy = "artist_id"
+                        groupBy = "artist_id",
+                        audioFormat = format()
                     ).results.mapNotNull { it.toTrack() }.map { it.copy(provider = info.name) }
                 }.getOrDefault(emptyList())
             }

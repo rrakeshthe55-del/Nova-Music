@@ -3,6 +3,7 @@ package com.dhun.music.playback
 import android.content.Context
 import android.media.audiofx.BassBoost
 import android.media.audiofx.Equalizer
+import android.media.audiofx.LoudnessEnhancer
 import android.media.audiofx.Virtualizer
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlin.math.abs
@@ -19,6 +20,7 @@ class EqualizerEngine(context: Context, audioSessionId: Int) {
     private val equalizer: Equalizer? = runCatching { Equalizer(0, audioSessionId) }.getOrNull()
     private val bassBoost: BassBoost? = runCatching { BassBoost(0, audioSessionId) }.getOrNull()
     private val virtualizer: Virtualizer? = runCatching { Virtualizer(0, audioSessionId) }.getOrNull()
+    private val loudness: LoudnessEnhancer? = runCatching { LoudnessEnhancer(audioSessionId) }.getOrNull()
 
     val available: Boolean get() = equalizer != null
 
@@ -80,10 +82,22 @@ class EqualizerEngine(context: Context, audioSessionId: Int) {
         }
     }
 
+    fun loudnessGainMb(): Int =
+        runCatching { loudness?.targetGain?.toInt() }.getOrNull() ?: 0
+
+    fun setLoudnessGain(gainMb: Int) {
+        runCatching {
+            val clamped = gainMb.coerceIn(0, 1500)
+            loudness?.setTargetGain(clamped)
+            loudness?.enabled = clamped > 0
+        }
+    }
+
     fun release() {
         runCatching { equalizer?.release() }
         runCatching { bassBoost?.release() }
         runCatching { virtualizer?.release() }
+        runCatching { loudness?.release() }
     }
 }
 
@@ -143,6 +157,17 @@ object AudioEffectsHolder {
         sessionId = audioSessionId
         engine = EqualizerEngine(context.applicationContext, audioSessionId)
         revision.value = revision.value + 1
+    }
+
+    fun loudnessGainMb(): Int =
+        runCatching { loudness?.targetGain?.toInt() }.getOrNull() ?: 0
+
+    fun setLoudnessGain(gainMb: Int) {
+        runCatching {
+            val clamped = gainMb.coerceIn(0, 1500)
+            loudness?.setTargetGain(clamped)
+            loudness?.enabled = clamped > 0
+        }
     }
 
     fun release() {

@@ -19,6 +19,7 @@ data class EqUiState(
     val bands: List<EqBand> = emptyList(),
     val preset: EqPreset = EqPreset.FLAT,
     val bassBoost: Int = 0,
+    val loudness: Int = 0,
     val virtualizer: Int = 0,
     val rangeMb: IntRange = -1500..1500,
     val audioInfo: AudioInfo? = null
@@ -54,6 +55,7 @@ class EqualizerViewModel(player: PlayerConnection) : ViewModel() {
             enabled = engine.isEnabled(),
             bands = bands,
             bassBoost = engine.bassBoostStrength(),
+            loudness = engine.loudnessGainMb(),
             virtualizer = engine.virtualizerStrength(),
             rangeMb = engine.levelRange
         )
@@ -80,6 +82,11 @@ class EqualizerViewModel(player: PlayerConnection) : ViewModel() {
     fun setBassBoost(strength: Int) {
         AudioEffectsHolder.current()?.setBassBoost(strength)
         _state.value = _state.value.copy(bassBoost = strength)
+    }
+
+    fun setLoudness(gainMb: Int) {
+        AudioEffectsHolder.current()?.setLoudnessGain(gainMb)
+        _state.value = _state.value.copy(loudness = gainMb)
     }
 
     fun setVirtualizer(strength: Int) {

@@ -172,6 +172,15 @@ fun EqualizerScreen(
                     onValueChange = { vm.setVirtualizer(it) }
                 )
             }
+            item {
+                EnhancementRow(
+                    title = "Loudness boost",
+                    value = state.loudness,
+                    max = 1500,
+                    suffix = "dB x10",
+                    onValueChange = { vm.setLoudness(it) }
+                )
+            }
 
             item {
                 Spacer(Modifier.height(12.dp))
@@ -275,7 +284,13 @@ private fun PresetChip(label: String, selected: Boolean, onClick: () -> Unit) {
 }
 
 @Composable
-private fun EnhancementRow(title: String, value: Int, onValueChange: (Int) -> Unit) {
+private fun EnhancementRow(
+    title: String,
+    value: Int,
+    onValueChange: (Int) -> Unit,
+    max: Int = 1000,
+    suffix: String? = null
+) {
     Column(Modifier.padding(horizontal = 20.dp, vertical = 2.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
@@ -285,7 +300,7 @@ private fun EnhancementRow(title: String, value: Int, onValueChange: (Int) -> Un
                 modifier = Modifier.weight(1f)
             )
             Text(
-                text = "${value / 10}%",
+                text = if (suffix == null) "${value / 10}%" else "${"%.1f".format(value / 100f)} dB",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -293,7 +308,7 @@ private fun EnhancementRow(title: String, value: Int, onValueChange: (Int) -> Un
         Slider(
             value = value.toFloat(),
             onValueChange = { onValueChange(it.toInt()) },
-            valueRange = 0f..1000f,
+            valueRange = 0f..max.toFloat(),
             colors = SliderDefaults.colors(
                 thumbColor = MaterialTheme.colorScheme.primary,
                 activeTrackColor = MaterialTheme.colorScheme.primary,

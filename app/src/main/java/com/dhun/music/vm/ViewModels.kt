@@ -257,7 +257,12 @@ data class SettingsUiState(
     val accentId: String = "orange",
     val blurPercent: Int = 40,
     val playerLayout: String = "classic",
-    val skipSilence: Boolean = true
+    val skipSilence: Boolean = true,
+    val crossfadeEnabled: Boolean = false,
+    val crossfadeSeconds: Int = 6,
+    val wifiQuality: String = "normal",
+    val mobileQuality: String = "low",
+    val bufferSize: String = "medium"
 )
 
 class SettingsViewModel(
@@ -295,6 +300,21 @@ class SettingsViewModel(
         viewModelScope.launch {
             settings.skipSilence.collect { enabled -> _state.value = _state.value.copy(skipSilence = enabled) }
         }
+        viewModelScope.launch {
+            settings.crossfadeEnabled.collect { on -> _state.value = _state.value.copy(crossfadeEnabled = on) }
+        }
+        viewModelScope.launch {
+            settings.crossfadeSeconds.collect { sec -> _state.value = _state.value.copy(crossfadeSeconds = sec) }
+        }
+        viewModelScope.launch {
+            settings.wifiQuality.collect { q -> _state.value = _state.value.copy(wifiQuality = q) }
+        }
+        viewModelScope.launch {
+            settings.mobileQuality.collect { q -> _state.value = _state.value.copy(mobileQuality = q) }
+        }
+        viewModelScope.launch {
+            settings.bufferSize.collect { b -> _state.value = _state.value.copy(bufferSize = b) }
+        }
     }
 
     fun onClientIdChange(value: String) {
@@ -323,6 +343,26 @@ class SettingsViewModel(
 
     fun setSkipSilence(enabled: Boolean) {
         viewModelScope.launch { settings.setSkipSilence(enabled) }
+    }
+
+    fun setCrossfade(enabled: Boolean) {
+        viewModelScope.launch { settings.setCrossfade(enabled) }
+    }
+
+    fun setCrossfadeSeconds(seconds: Int) {
+        viewModelScope.launch { settings.setCrossfadeSeconds(seconds) }
+    }
+
+    fun setWifiQuality(quality: String) {
+        viewModelScope.launch { settings.setWifiQuality(quality) }
+    }
+
+    fun setMobileQuality(quality: String) {
+        viewModelScope.launch { settings.setMobileQuality(quality) }
+    }
+
+    fun setBufferSize(size: String) {
+        viewModelScope.launch { settings.setBufferSize(size) }
     }
 
     fun save() {

@@ -23,6 +23,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
+import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaultsDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
@@ -112,6 +114,93 @@ fun SettingsScreen(
                 ThemeChip("Minimal", state.playerLayout == "minimal") { vm.setPlayerLayout("minimal") }
                 ThemeChip("Classic", state.playerLayout == "classic") { vm.setPlayerLayout("classic") }
                 ThemeChip("Immersive", state.playerLayout == "immersive") { vm.setPlayerLayout("immersive") }
+            }
+
+            Spacer(Modifier.height(20.dp))
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(18.dp))
+                    .background(MaterialTheme.colorScheme.surface)
+                    .padding(horizontal = 16.dp, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        text = "Crossfade",
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                    Text(
+                        text = "${state.crossfadeSeconds}s fade-out / fade-in",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                Switch(
+                    checked = state.crossfadeEnabled,
+                    onCheckedChange = { vm.setCrossfade(it) },
+                    colors = SwitchDefaults.colors(
+                        checkedThumbColor = MaterialTheme.colorScheme.onPrimary,
+                        checkedTrackColor = MaterialTheme.colorScheme.primary
+                    )
+                )
+            }
+            if (state.crossfadeEnabled) {
+                Slider(
+                    value = state.crossfadeSeconds.toFloat(),
+                    onValueChange = { vm.setCrossfadeSeconds(it.toInt()) },
+                    valueRange = 0f..12f,
+                    steps = 11,
+                    colors = SliderDefaults.colors(
+                        thumbColor = MaterialTheme.colorScheme.primary,
+                        activeTrackColor = MaterialTheme.colorScheme.primary,
+                        inactiveTrackColor = MaterialTheme.colorScheme.surfaceVariant
+                    )
+                )
+            }
+
+            Spacer(Modifier.height(20.dp))
+            Text(
+                text = "Streaming quality",
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onBackground
+            )
+            Spacer(Modifier.height(6.dp))
+            Text(
+                text = "Wi-Fi",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Spacer(Modifier.height(6.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                ThemeChip("Data saver", state.wifiQuality == "low") { vm.setWifiQuality("low") }
+                ThemeChip("Balanced", state.wifiQuality == "normal") { vm.setWifiQuality("normal") }
+                ThemeChip("High", state.wifiQuality == "high") { vm.setWifiQuality("high") }
+            }
+            Spacer(Modifier.height(10.dp))
+            Text(
+                text = "Mobile data",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Spacer(Modifier.height(6.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                ThemeChip("Data saver", state.mobileQuality == "low") { vm.setMobileQuality("low") }
+                ThemeChip("Balanced", state.mobileQuality == "normal") { vm.setMobileQuality("normal") }
+                ThemeChip("High", state.mobileQuality == "high") { vm.setMobileQuality("high") }
+            }
+            Spacer(Modifier.height(10.dp))
+            Text(
+                text = "Buffer size (aglay play par lagu)",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Spacer(Modifier.height(6.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                ThemeChip("Small", state.bufferSize == "small") { vm.setBufferSize("small") }
+                ThemeChip("Medium", state.bufferSize == "medium") { vm.setBufferSize("medium") }
+                ThemeChip("Large", state.bufferSize == "large") { vm.setBufferSize("large") }
             }
 
             Spacer(Modifier.height(20.dp))

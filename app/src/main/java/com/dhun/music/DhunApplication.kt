@@ -5,6 +5,7 @@ import com.dhun.music.data.backup.BackupManager
 import com.dhun.music.data.local.AccountRepository
 import androidx.room.Room
 import com.dhun.music.data.local.DownloadRepository
+import com.dhun.music.data.local.NetworkQualityProvider
 import com.dhun.music.data.local.NovaDatabase
 import com.dhun.music.data.local.QueueStore
 import com.dhun.music.data.local.LibraryRepository
@@ -39,6 +40,7 @@ class DhunApplication : Application() {
         super.onCreate()
         graph = Graph(this)
         graph.player.connect()
+        graph.observePlaybackSettings()
     }
 }
 
@@ -71,20 +73,31 @@ class Graph(application: Application) {
 
     val history = HistoryRepository(database.recentPlayDao(), database.playCountDao(), scope)
 
+    val quality = NetworkQualityProvider(application, settings)
     val diagnostics = Diagnostics()
     val sourcePreferences = SourcePreferences(application)
 
     val sources = SourceManager(
         sources = listOf(
             LocalMusicSource(application),
-            JamendoSource(Network.jamendo, settings),
+            JamendoSource(Network.jamendo, settings, quality),
             AudiusSource(Network.audius),
-            SubsonicSource(sourcePreferences, Network.http, com.google.gson.Gson())
+            SubsonicSource(sourcePreferences, Network.http, com.google.gson.Gson(), quality)
         ),
         prefs = sourcePreferences,
         diagnostics = diagnostics,
         scope = scope
     )
+
+    fun observePlaybackSettings() {
+        scope.launch {
+            kotlinx.coroutines.flow.combine(
+                settings.crossfadeEnabled,
+                settings.crossfadeSeconds
+            ) { enabled, seconds -> enabled to seconds }
+                .collect { (enabled, seconds) -> player.setCrossfade(enabled, seconds) }
+        }
+    }
 
     private val queueStore = QueueStore(application)
 

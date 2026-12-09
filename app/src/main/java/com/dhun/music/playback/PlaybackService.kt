@@ -4,6 +4,7 @@ import android.content.Intent
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.Player
+import androidx.media3.exoplayer.DefaultLoadControl
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaSessionService
@@ -13,6 +14,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.launch
 
 /**
@@ -32,9 +35,28 @@ class PlaybackService : MediaSessionService() {
             .setUsage(C.USAGE_MEDIA)
             .build()
 
+        val bufferSetting = runCatching {
+            runBlocking { SettingsStore(applicationContext).bufferSize.first() }
+        }.getOrDefault("medium")
+
+        val loadControl = when (bufferSetting) {
+            "small" -> DefaultLoadControl.Builder()
+                .setBufferDurationsMs(15_000, 30_000, 1_000, 2_000)
+                .build()
+
+            "large" -> DefaultLoadControl.Builder()
+                .setBufferDurationsMs(60_000, 180_000, 2_500, 5_000)
+                .build()
+
+            else -> DefaultLoadControl.Builder()
+                .setBufferDurationsMs(30_000, 60_000, 1_500, 3_000)
+                .build()
+        }
+
         val player = ExoPlayer.Builder(this)
             .setAudioAttributes(audioAttributes, true)
             .setHandleAudioBecomingNoisy(true)
+            .setLoadControl(loadControl)
             .build()
 
         player.addListener(object : Player.Listener {

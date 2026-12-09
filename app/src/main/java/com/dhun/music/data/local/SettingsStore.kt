@@ -23,6 +23,11 @@ class SettingsStore(private val context: Context) {
     private val blurKey = androidx.datastore.preferences.core.intPreferencesKey("blur_percent")
     private val playerLayoutKey = stringPreferencesKey("player_layout")
     private val skipSilenceKey = androidx.datastore.preferences.core.booleanPreferencesKey("skip_silence")
+    private val crossfadeKey = androidx.datastore.preferences.core.booleanPreferencesKey("crossfade_enabled")
+    private val crossfadeSecKey = androidx.datastore.preferences.core.intPreferencesKey("crossfade_seconds")
+    private val wifiQualityKey = stringPreferencesKey("wifi_quality")
+    private val mobileQualityKey = stringPreferencesKey("mobile_quality")
+    private val bufferKey = stringPreferencesKey("buffer_size")
 
     val clientId: Flow<String> = context.settingsDataStore.data.map { it[clientIdKey].orEmpty() }
 
@@ -38,6 +43,16 @@ class SettingsStore(private val context: Context) {
 
     val skipSilence: Flow<Boolean> = context.settingsDataStore.data.map { it[skipSilenceKey] ?: true }
 
+    val crossfadeEnabled: Flow<Boolean> = context.settingsDataStore.data.map { it[crossfadeKey] ?: false }
+
+    val crossfadeSeconds: Flow<Int> = context.settingsDataStore.data.map { it[crossfadeSecKey] ?: 6 }
+
+    val wifiQuality: Flow<String> = context.settingsDataStore.data.map { it[wifiQualityKey] ?: "normal" }
+
+    val mobileQuality: Flow<String> = context.settingsDataStore.data.map { it[mobileQualityKey] ?: "low" }
+
+    val bufferSize: Flow<String> = context.settingsDataStore.data.map { it[bufferKey] ?: "medium" }
+
     val recentSearches: Flow<List<String>> = context.settingsDataStore.data.map { prefs ->
         val raw = prefs[recentKey] ?: return@map emptyList()
         runCatching {
@@ -47,6 +62,26 @@ class SettingsStore(private val context: Context) {
     }
 
     suspend fun currentClientId(): String = clientId.first()
+
+    suspend fun setCrossfade(enabled: Boolean) {
+        context.settingsDataStore.edit { it[crossfadeKey] = enabled }
+    }
+
+    suspend fun setCrossfadeSeconds(seconds: Int) {
+        context.settingsDataStore.edit { it[crossfadeSecKey] = seconds.coerceIn(0, 12) }
+    }
+
+    suspend fun setWifiQuality(quality: String) {
+        context.settingsDataStore.edit { it[wifiQualityKey] = quality }
+    }
+
+    suspend fun setMobileQuality(quality: String) {
+        context.settingsDataStore.edit { it[mobileQualityKey] = quality }
+    }
+
+    suspend fun setBufferSize(size: String) {
+        context.settingsDataStore.edit { it[bufferKey] = size }
+    }
 
     suspend fun setSkipSilence(enabled: Boolean) {
         context.settingsDataStore.edit { it[skipSilenceKey] = enabled }

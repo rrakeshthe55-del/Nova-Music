@@ -19,7 +19,8 @@ import kotlin.random.Random
 class SubsonicSource(
     private val prefs: SourcePreferences,
     private val client: OkHttpClient,
-    private val gson: Gson
+    private val gson: Gson,
+    private val quality: com.dhun.music.data.local.NetworkQualityProvider
 ) : MusicSource {
 
     override val info = SourceInfo(
@@ -71,8 +72,12 @@ class SubsonicSource(
             }.getOrNull()
         }
 
-    private fun streamUrl(config: SubsonicConfig, songId: String): String =
-        "${config.baseUrl.trimEnd('/')}/rest/stream.view?${authQuery(config)}&id=${URLEncoder.encode(songId, "UTF-8")}"
+    private suspend fun streamUrl(config: SubsonicConfig, songId: String): String {
+        val q = quality.current()
+        return "${config.baseUrl.trimEnd('/')}/rest/stream.view?${authQuery(config)}" +
+            "&id=${URLEncoder.encode(songId, "UTF-8")}" +
+            "&maxBitRate=${q.subsonicMaxKbps}&format=${q.subsonicFormat}"
+    }
 
     private fun coverUrl(config: SubsonicConfig, coverId: String): String =
         "${config.baseUrl.trimEnd('/')}/rest/getCoverArt.view?${authQuery(config)}&id=${URLEncoder.encode(coverId, "UTF-8")}"
@@ -98,7 +103,7 @@ class SubsonicSource(
         return response.randomSongs?.song.orEmpty().mapNotNull { song -> song.toTrack(config) }
     }
 
-    private fun SubsonicSong.toTrack(config: SubsonicConfig): Track? {
+    private suspend fun SubsonicSong.toTrack(config: SubsonicConfig): Track? {
         val songId = id?.takeIf { it.isNotBlank() } ?: return null
         return Track(
             id = "subsonic-$songId",
