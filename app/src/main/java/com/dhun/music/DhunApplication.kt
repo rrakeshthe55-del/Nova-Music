@@ -12,9 +12,13 @@ import com.dhun.music.data.remote.LyricsRepository
 import com.dhun.music.data.remote.Network
 import com.dhun.music.data.repo.HistoryRepository
 import com.dhun.music.data.repo.MusicRepository
+import com.dhun.music.data.source.AudiusSource
+import com.dhun.music.data.source.Diagnostics
 import com.dhun.music.data.source.JamendoSource
 import com.dhun.music.data.source.LocalMusicSource
 import com.dhun.music.data.source.SourceManager
+import com.dhun.music.data.source.SourcePreferences
+import com.dhun.music.data.source.SubsonicSource
 import com.dhun.music.data.sync.FirebaseSyncBackend
 import com.dhun.music.data.sync.LocalOnlySync
 import com.dhun.music.data.sync.SyncBackend
@@ -65,11 +69,19 @@ class Graph(application: Application) {
 
     val history = HistoryRepository(database.recentPlayDao(), scope)
 
+    val diagnostics = Diagnostics()
+    val sourcePreferences = SourcePreferences(application)
+
     val sources = SourceManager(
-        listOf(
+        sources = listOf(
             LocalMusicSource(application),
-            JamendoSource(Network.jamendo, settings)
-        )
+            JamendoSource(Network.jamendo, settings),
+            AudiusSource(Network.audius),
+            SubsonicSource(sourcePreferences, Network.http, com.google.gson.Gson())
+        ),
+        prefs = sourcePreferences,
+        diagnostics = diagnostics,
+        scope = scope
     )
 
     private val queueStore = QueueStore(application)

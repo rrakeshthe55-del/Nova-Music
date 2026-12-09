@@ -54,6 +54,7 @@ import com.dhun.music.ui.components.rememberVm
 import com.dhun.music.ui.screens.AccountScreen
 import com.dhun.music.ui.screens.AlbumScreen
 import com.dhun.music.ui.screens.ArtistScreen
+import com.dhun.music.ui.screens.DeveloperScreen
 import com.dhun.music.ui.screens.DownloadsScreen
 import com.dhun.music.ui.screens.EqualizerScreen
 import com.dhun.music.ui.screens.HomeScreen
@@ -63,6 +64,7 @@ import com.dhun.music.ui.screens.PlaylistScreen
 import com.dhun.music.ui.screens.PlayerScreen
 import com.dhun.music.ui.screens.SearchScreen
 import com.dhun.music.ui.screens.SettingsScreen
+import com.dhun.music.ui.screens.SourcesScreen
 import com.dhun.music.ui.theme.NovaTheme
 import com.dhun.music.ui.theme.NovaVisualMode
 import com.dhun.music.ui.theme.accentColor
@@ -194,11 +196,19 @@ fun DhunRoot() {
                     SettingsScreen(
                         vm = settingsVm,
                         onBack = { navController.popBackStack() },
-                        onOpenEqualizer = { navController.navigate("equalizer") }
+                        onOpenEqualizer = { navController.navigate("equalizer") },
+                        onOpenSources = { navController.navigate("sources") },
+                        onOpenDeveloper = { navController.navigate("developer") }
                     )
                 }
                 composable("equalizer") {
                     EqualizerScreen(onBack = { navController.popBackStack() })
+                }
+                composable("sources") {
+                    SourcesScreen(onBack = { navController.popBackStack() })
+                }
+                composable("developer") {
+                    DeveloperScreen(onBack = { navController.popBackStack() })
                 }
                 composable("playlist/{playlistId}") { entry ->
                     PlaylistScreen(

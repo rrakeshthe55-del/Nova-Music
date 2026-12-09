@@ -11,6 +11,7 @@ object Network {
 
     private const val JAMENDO_BASE = "https://api.jamendo.com/"
     private const val LYRICS_BASE = "https://lrclib.net/"
+    private const val AUDIUS_BASE = "https://api.audius.co/"
 
     /** Shared client; also used by the download repository. */
     val http: OkHttpClient by lazy {
@@ -34,4 +35,8 @@ object Network {
     val jamendo: JamendoApi by lazy { retrofit(JAMENDO_BASE).create(JamendoApi::class.java) }
 
     val lyrics: LyricsApi by lazy { retrofit(LYRICS_BASE).create(LyricsApi::class.java) }
+
+    val audius: com.dhun.music.data.source.AudiusApi by lazy {
+        retrofit(AUDIUS_BASE).create(com.dhun.music.data.source.AudiusApi::class.java)
+    }
 }

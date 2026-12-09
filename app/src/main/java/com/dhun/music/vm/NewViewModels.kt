@@ -137,3 +137,10 @@ class AccountViewModel(private val account: AccountRepository) : ViewModel() {
 
     fun restore() = account.restore()
 }
+
+class DeveloperViewModel(diagnostics: com.dhun.music.data.source.Diagnostics) : ViewModel() {
+
+    val entries: StateFlow<List<com.dhun.music.data.source.DiagEntry>> = diagnostics.entries
+
+    fun clear() = diagnostics.clear()
+}

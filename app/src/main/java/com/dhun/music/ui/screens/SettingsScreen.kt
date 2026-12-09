@@ -47,6 +47,8 @@ fun SettingsScreen(
     vm: SettingsViewModel,
     onBack: () -> Unit,
     onOpenEqualizer: () -> Unit,
+    onOpenSources: () -> Unit,
+    onOpenDeveloper: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val state by vm.state.collectAsStateWithLifecycle()
@@ -187,6 +189,11 @@ fun SettingsScreen(
             }
 
             Spacer(Modifier.height(20.dp))
+            SettingsLink(title = "Music sources", subtitle = "Enable, order aur test karein", onClick = onOpenSources)
+            Spacer(Modifier.height(8.dp))
+            SettingsLink(title = "Developer diagnostics", subtitle = "Provider calls, timings, errors", onClick = onOpenDeveloper)
+
+            Spacer(Modifier.height(20.dp))
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -293,6 +300,37 @@ private fun ThemeChip(label: String, selected: Boolean, onClick: () -> Unit) {
                 MaterialTheme.colorScheme.onSurfaceVariant
             },
             modifier = Modifier.padding(horizontal = 18.dp, vertical = 9.dp)
+        )
+    }
+}
+
+@Composable
+private fun SettingsLink(title: String, subtitle: String, onClick: () -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(18.dp))
+            .clickable(onClick = onClick)
+            .background(MaterialTheme.colorScheme.surface)
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+            Text(
+                text = subtitle,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+        Text(
+            text = "Open",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.primary
         )
     }
 }
