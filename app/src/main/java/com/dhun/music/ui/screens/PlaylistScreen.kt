@@ -1,6 +1,7 @@
 package com.dhun.music.ui.screens
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -10,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
@@ -24,7 +26,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.dhun.music.ui.components.Artwork
+import com.dhun.music.ui.components.rememberVm
+import com.dhun.music.vm.PlaylistIoViewModel
 import com.dhun.music.ui.components.EmptyState
 import com.dhun.music.ui.components.PillButton
 import com.dhun.music.ui.components.TrackRow
@@ -50,6 +57,17 @@ fun PlaylistScreen(
     val title = if (isLiked) "Liked songs" else (playlist?.name ?: "Playlist")
     val likedIds = library.liked.map { it.id }.toSet()
 
+    val io = rememberVm<PlaylistIoViewModel>()
+    val ioState by io.state.collectAsStateWithLifecycle()
+
+    val exportLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.CreateDocument("audio/x-mpegurl")
+    ) { uri -> if (uri != null) io.exportM3u(uri, tracks, title) }
+
+    val importLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument()
+    ) { uri -> if (uri != null) io.importM3u(uri) }
+
     Column(modifier = modifier.fillMaxSize()) {
         Row(
             modifier = Modifier
@@ -64,6 +82,12 @@ fun PlaylistScreen(
                     tint = MaterialTheme.colorScheme.onBackground
                 )
             }
+            Artwork(
+                url = tracks.firstOrNull()?.imageUrl.orEmpty(),
+                size = 56.dp,
+                corner = 14.dp
+            )
+            Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
                 Text(
                     text = title,
@@ -81,14 +105,52 @@ fun PlaylistScreen(
             }
         }
 
-        if (!isLiked && playlist != null) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 20.dp, vertical = 4.dp),
+            horizontalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
             Text(
-                text = "Delete playlist",
+                text = "Export M3U",
                 style = MaterialTheme.typography.bodySmall,
                 color = NovaOrange,
-                modifier = Modifier
-                    .clickable { lib.deletePlaylist(playlistId) }
-                    .padding(horizontal = 20.dp, vertical = 6.dp)
+                modifier = Modifier.clickable {
+                    if (tracks.isNotEmpty()) {
+                        exportLauncher.launch("${title.replace(" ", "-").lowercase()}.m3u")
+                    }
+                }
+            )
+            Text(
+                text = "Import M3U",
+                style = MaterialTheme.typography.bodySmall,
+                color = NovaOrange,
+                modifier = Modifier.clickable {
+                    importLauncher.launch(arrayOf("audio/x-mpegurl", "audio/mpegurl", "text/plain", "*/*"))
+                }
+            )
+            if (!isLiked) {
+                Text(
+                    text = "Find duplicates",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = NovaOrange,
+                    modifier = Modifier.clickable { io.removeDuplicates(playlistId) }
+                )
+                Text(
+                    text = "Delete",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.clickable { lib.deletePlaylist(playlistId) }
+                )
+            }
+        }
+
+        if (ioState.message != null) {
+            Text(
+                text = ioState.message ?: "",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp)
             )
         }
 

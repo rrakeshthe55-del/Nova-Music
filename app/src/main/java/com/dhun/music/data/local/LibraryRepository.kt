@@ -103,6 +103,33 @@ class LibraryRepository(private val context: Context, private val scope: Corouti
         }))
     }
 
+    /** Removes repeats of the same recording (same title + artist) from a playlist. */
+    fun removeDuplicates(playlistId: String): Int {
+        val current = _state.value
+        var removed = 0
+        val updated = current.playlists.map { playlist ->
+            if (playlist.id != playlistId) {
+                playlist
+            } else {
+                val seen = mutableSetOf<String>()
+                val kept = playlist.tracks.filter { track ->
+                    val key = com.dhun.music.data.source.normalizeTitle(
+                        track.title + " " + track.artist
+                    )
+                    if (seen.add(key)) {
+                        true
+                    } else {
+                        removed++
+                        false
+                    }
+                }
+                playlist.copy(tracks = kept)
+            }
+        }
+        if (removed > 0) save(current.copy(playlists = updated))
+        return removed
+    }
+
     fun deletePlaylist(playlistId: String) {
         val current = _state.value
         save(current.copy(playlists = current.playlists.filterNot { it.id == playlistId }))
