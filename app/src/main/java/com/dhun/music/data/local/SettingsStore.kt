@@ -21,6 +21,7 @@ class SettingsStore(private val context: Context) {
     private val visualKey = stringPreferencesKey("visual_mode")
     private val accentKey = stringPreferencesKey("accent_id")
     private val blurKey = androidx.datastore.preferences.core.intPreferencesKey("blur_percent")
+    private val playerLayoutKey = stringPreferencesKey("player_layout")
 
     val clientId: Flow<String> = context.settingsDataStore.data.map { it[clientIdKey].orEmpty() }
 
@@ -32,6 +33,8 @@ class SettingsStore(private val context: Context) {
 
     val blurPercent: Flow<Int> = context.settingsDataStore.data.map { it[blurKey] ?: 40 }
 
+    val playerLayout: Flow<String> = context.settingsDataStore.data.map { it[playerLayoutKey] ?: "classic" }
+
     val recentSearches: Flow<List<String>> = context.settingsDataStore.data.map { prefs ->
         val raw = prefs[recentKey] ?: return@map emptyList()
         runCatching {
@@ -41,6 +44,10 @@ class SettingsStore(private val context: Context) {
     }
 
     suspend fun currentClientId(): String = clientId.first()
+
+    suspend fun setPlayerLayout(layout: String) {
+        context.settingsDataStore.edit { it[playerLayoutKey] = layout }
+    }
 
     suspend fun setVisualMode(mode: String) {
         context.settingsDataStore.edit { it[visualKey] = mode }

@@ -175,6 +175,14 @@ class PlayerConnection(
         }
     }
 
+    fun moveInQueue(from: Int, to: Int) {
+        val current = controller ?: return
+        if (from in 0 until current.mediaItemCount && to in 0 until current.mediaItemCount) {
+            current.moveMediaItem(from, to)
+            publish()
+        }
+    }
+
     fun togglePlayPause() {
         val current = controller ?: return
         if (current.isPlaying) {

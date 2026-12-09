@@ -97,6 +97,19 @@ fun SettingsScreen(
 
             Spacer(Modifier.height(20.dp))
             Text(
+                text = "Player layout",
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onBackground
+            )
+            Spacer(Modifier.height(8.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                ThemeChip("Minimal", state.playerLayout == "minimal") { vm.setPlayerLayout("minimal") }
+                ThemeChip("Classic", state.playerLayout == "classic") { vm.setPlayerLayout("classic") }
+                ThemeChip("Immersive", state.playerLayout == "immersive") { vm.setPlayerLayout("immersive") }
+            }
+
+            Spacer(Modifier.height(20.dp))
+            Text(
                 text = "Accent colour",
                 style = MaterialTheme.typography.titleMedium,
                 color = MaterialTheme.colorScheme.onBackground

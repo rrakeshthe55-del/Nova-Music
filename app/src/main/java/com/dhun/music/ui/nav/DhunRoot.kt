@@ -204,6 +204,7 @@ fun DhunRoot() {
                     PlayerScreen(
                         player = playerVm,
                         lib = libraryVm,
+                        layout = settingsState.playerLayout,
                         onBack = { navController.popBackStack() },
                         onOpenArtist = { id, name ->
                             navController.navigate("artist/${Uri.encode(id)}?name=${Uri.encode(name)}")

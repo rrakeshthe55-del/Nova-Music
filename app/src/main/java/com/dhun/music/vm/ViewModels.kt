@@ -213,6 +213,10 @@ class PlayerViewModel(
 
     fun removeFromQueue(index: Int) = player.removeFromQueue(index)
 
+    fun moveInQueue(from: Int, to: Int) = player.moveInQueue(from, to)
+
+    fun clearQueue() = player.clearQueue()
+
     fun download(track: Track) = downloads.download(track)
 
     fun removeDownload(trackId: String) = downloads.remove(trackId)
@@ -235,7 +239,8 @@ data class SettingsUiState(
     val themeMode: String = "system",
     val visualMode: String = "glass",
     val accentId: String = "orange",
-    val blurPercent: Int = 40
+    val blurPercent: Int = 40,
+    val playerLayout: String = "classic"
 )
 
 class SettingsViewModel(
@@ -267,6 +272,9 @@ class SettingsViewModel(
         viewModelScope.launch {
             settings.blurPercent.collect { value -> _state.value = _state.value.copy(blurPercent = value) }
         }
+        viewModelScope.launch {
+            settings.playerLayout.collect { layout -> _state.value = _state.value.copy(playerLayout = layout) }
+        }
     }
 
     fun onClientIdChange(value: String) {
@@ -287,6 +295,10 @@ class SettingsViewModel(
 
     fun setBlurPercent(value: Int) {
         viewModelScope.launch { settings.setBlurPercent(value) }
+    }
+
+    fun setPlayerLayout(layout: String) {
+        viewModelScope.launch { settings.setPlayerLayout(layout) }
     }
 
     fun save() {
