@@ -288,13 +288,20 @@ data class SettingsUiState(
     val downloadCleanupDays: Int = 0,
     val translatorUrl: String = "",
     val translationTarget: String = "hi",
-    val downloadQuality: String = "normal"
+    val downloadQuality: String = "normal",
+    val scrobbleEnabled: Boolean = false,
+    val listenBrainzToken: String = "",
+    val lastFmApiKey: String = "",
+    val lastFmSecret: String = "",
+    val lastFmSession: String = "",
+    val scrobbleMessage: String? = null
 )
 
 @HiltViewModel
 class SettingsViewModel @Inject constructor(
     private val settings: SettingsStore,
-    private val music: MusicRepository
+    private val music: MusicRepository,
+    private val scrobbler: com.dhun.music.data.scrobble.Scrobbler
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(SettingsUiState())
@@ -368,6 +375,29 @@ class SettingsViewModel @Inject constructor(
                 _state.value = _state.value.copy(downloadQuality = quality)
             }
         }
+        viewModelScope.launch {
+            settings.scrobbleEnabled.collect { on ->
+                _state.value = _state.value.copy(scrobbleEnabled = on)
+            }
+        }
+        viewModelScope.launch {
+            settings.listenBrainzToken.collect { token ->
+                _state.value = _state.value.copy(listenBrainzToken = token)
+            }
+        }
+        viewModelScope.launch {
+            settings.lastFmApiKey.collect { key -> _state.value = _state.value.copy(lastFmApiKey = key) }
+        }
+        viewModelScope.launch {
+            settings.lastFmSecret.collect { secret ->
+                _state.value = _state.value.copy(lastFmSecret = secret)
+            }
+        }
+        viewModelScope.launch {
+            settings.lastFmSessionKey.collect { session ->
+                _state.value = _state.value.copy(lastFmSession = session)
+            }
+        }
     }
 
     fun onClientIdChange(value: String) {
@@ -428,6 +458,38 @@ class SettingsViewModel @Inject constructor(
 
     fun setDownloadCleanupDays(days: Int) {
         viewModelScope.launch { settings.setDownloadCleanupDays(days) }
+    }
+
+    fun setScrobbleEnabled(enabled: Boolean) {
+        viewModelScope.launch { settings.setScrobbleEnabled(enabled) }
+    }
+
+    fun setListenBrainzToken(token: String) {
+        viewModelScope.launch {
+            settings.setListenBrainzToken(token)
+            _state.value = _state.value.copy(scrobbleMessage = "ListenBrainz token save ho gaya.")
+        }
+    }
+
+    fun setLastFmCredentials(apiKey: String, secret: String, session: String) {
+        viewModelScope.launch {
+            settings.setLastFmCredentials(apiKey, secret, session)
+            _state.value = _state.value.copy(scrobbleMessage = "Last.fm credentials save ho gaye.")
+        }
+    }
+
+    fun testListenBrainz() {
+        viewModelScope.launch {
+            _state.value = _state.value.copy(scrobbleMessage = "Test chal raha hai…")
+            scrobbler.testListenBrainz().fold(
+                onSuccess = { message -> _state.value = _state.value.copy(scrobbleMessage = message) },
+                onFailure = { error ->
+                    _state.value = _state.value.copy(
+                        scrobbleMessage = error.message ?: "Test fail ho gaya."
+                    )
+                }
+            )
+        }
     }
 
     fun setDownloadQuality(quality: String) {

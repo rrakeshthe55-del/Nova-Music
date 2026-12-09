@@ -95,6 +95,18 @@ class SourceManager(
             }
     }
 
+    suspend fun localGenres(): List<Pair<String, Long>> {
+        val local = sources.firstOrNull { it.info.id == "local" } as? LocalMusicSource
+            ?: return emptyList()
+        return runCatching { local.genres() }.getOrDefault(emptyList())
+    }
+
+    suspend fun localTracksForGenre(genreId: Long): List<Track> {
+        val local = sources.firstOrNull { it.info.id == "local" } as? LocalMusicSource
+            ?: return emptyList()
+        return runCatching { local.tracksForGenre(genreId) }.getOrDefault(emptyList())
+    }
+
     suspend fun allLocalTracks(): List<Track> {
         val local = sources.firstOrNull { it.info.id == "local" } as? LocalMusicSource ?: return emptyList()
         return runCatching { local.allTracks() }.getOrDefault(emptyList())

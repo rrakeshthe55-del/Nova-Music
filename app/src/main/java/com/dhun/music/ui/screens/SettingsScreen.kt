@@ -58,6 +58,12 @@ fun SettingsScreen(
 ) {
     val state by vm.state.collectAsStateWithLifecycle()
     var translatorInput by remember(state.translatorUrl) { mutableStateOf(state.translatorUrl) }
+    var listenBrainzInput by remember(state.listenBrainzToken) {
+        mutableStateOf(state.listenBrainzToken)
+    }
+    var lastFmKeyInput by remember(state.lastFmApiKey) { mutableStateOf(state.lastFmApiKey) }
+    var lastFmSecretInput by remember(state.lastFmSecret) { mutableStateOf(state.lastFmSecret) }
+    var lastFmSessionInput by remember(state.lastFmSession) { mutableStateOf(state.lastFmSession) }
 
     Column(modifier = modifier.fillMaxSize()) {
         Row(
@@ -316,6 +322,93 @@ fun SettingsScreen(
             SettingsLink(title = "Backup & restore", subtitle = "Liked songs, playlists, settings", onClick = onOpenBackup)
             Spacer(Modifier.height(8.dp))
             SettingsLink(title = "Storage & cache", subtitle = "Kitni jagah, cache clear", onClick = onOpenStorage)
+
+            Spacer(Modifier.height(20.dp))
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(18.dp))
+                    .background(MaterialTheme.colorScheme.surface)
+                    .padding(horizontal = 16.dp, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        text = "Scrobbling",
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                    Text(
+                        text = "ListenBrainz + Last.fm (aapki keys)",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                Switch(
+                    checked = state.scrobbleEnabled,
+                    onCheckedChange = { vm.setScrobbleEnabled(it) },
+                    colors = SwitchDefaults.colors(
+                        checkedThumbColor = MaterialTheme.colorScheme.onPrimary,
+                        checkedTrackColor = MaterialTheme.colorScheme.primary
+                    )
+                )
+            }
+            Spacer(Modifier.height(8.dp))
+            OutlinedTextField(
+                value = listenBrainzInput,
+                onValueChange = { listenBrainzInput = it },
+                singleLine = true,
+                shape = RoundedCornerShape(16.dp),
+                placeholder = { Text("ListenBrainz user token") },
+                modifier = Modifier.fillMaxWidth()
+            )
+            Spacer(Modifier.height(6.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                PillButton(text = "Save token", onClick = { vm.setListenBrainzToken(listenBrainzInput) })
+                PillButton(text = "Test", filled = false, onClick = { vm.testListenBrainz() })
+            }
+            Spacer(Modifier.height(10.dp))
+            OutlinedTextField(
+                value = lastFmKeyInput,
+                onValueChange = { lastFmKeyInput = it },
+                singleLine = true,
+                shape = RoundedCornerShape(16.dp),
+                placeholder = { Text("Last.fm API key") },
+                modifier = Modifier.fillMaxWidth()
+            )
+            Spacer(Modifier.height(6.dp))
+            OutlinedTextField(
+                value = lastFmSecretInput,
+                onValueChange = { lastFmSecretInput = it },
+                singleLine = true,
+                shape = RoundedCornerShape(16.dp),
+                placeholder = { Text("Last.fm shared secret") },
+                modifier = Modifier.fillMaxWidth()
+            )
+            Spacer(Modifier.height(6.dp))
+            OutlinedTextField(
+                value = lastFmSessionInput,
+                onValueChange = { lastFmSessionInput = it },
+                singleLine = true,
+                shape = RoundedCornerShape(16.dp),
+                placeholder = { Text("Last.fm session key") },
+                modifier = Modifier.fillMaxWidth()
+            )
+            Spacer(Modifier.height(6.dp))
+            PillButton(
+                text = "Save Last.fm",
+                onClick = {
+                    vm.setLastFmCredentials(lastFmKeyInput, lastFmSecretInput, lastFmSessionInput)
+                }
+            )
+            if (state.scrobbleMessage != null) {
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    text = state.scrobbleMessage ?: "",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.primary
+                )
+            }
 
             Spacer(Modifier.height(20.dp))
             Text(

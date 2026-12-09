@@ -13,6 +13,7 @@ import com.dhun.music.data.local.QueueStore
 import com.dhun.music.data.local.RecentPlayDao
 import com.dhun.music.data.local.SettingsStore
 import com.dhun.music.data.lyrics.LyricsTranslator
+import com.dhun.music.data.scrobble.Scrobbler
 import com.dhun.music.data.local.StorageManager
 import com.dhun.music.data.remote.LyricsRepository
 import com.dhun.music.data.remote.Network
@@ -113,6 +114,13 @@ object AppModule {
 
     @Provides
     @Singleton
+    fun scrobbler(
+        settings: SettingsStore,
+        @ApplicationScope scope: CoroutineScope
+    ): Scrobbler = Scrobbler(Network.http, Gson(), settings)
+
+    @Provides
+    @Singleton
     fun sourcePreferences(@ApplicationContext context: Context): SourcePreferences =
         SourcePreferences(context)
 
@@ -190,13 +198,18 @@ object AppModule {
         downloads: DownloadRepository,
         music: MusicRepository,
         sources: SourceManager,
-        queueStore: QueueStore
+        queueStore: QueueStore,
+        scrobbler: Scrobbler
     ): PlayerConnection = PlayerConnection(
         context = context,
         scope = scope,
         localPath = { trackId -> downloads.localPath(trackId) },
         radio = { seed -> music.similar(seed.id) },
         fallback = { failed -> sources.resolveAlternative(failed) },
+        onNowPlaying = { track -> scope.launch { scrobbler.nowPlaying(track) } },
+        onScrobble = { track, startedAt ->
+            scope.launch { scrobbler.scrobble(track, startedAt) }
+        },
         persistQueue = { tracks, index, position ->
             scope.launch { queueStore.save(tracks, index, position) }
         },

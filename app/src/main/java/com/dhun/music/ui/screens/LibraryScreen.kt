@@ -23,6 +23,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.Category
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.Folder
@@ -43,6 +44,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -61,11 +63,13 @@ import com.dhun.music.vm.FolderSummary
 import com.dhun.music.vm.LibraryBrowserViewModel
 import com.dhun.music.vm.LibraryViewModel
 import com.dhun.music.vm.PlayerViewModel
+import kotlinx.coroutines.launch
 
 private enum class LibraryTab(val label: String) {
     SONGS("Songs"),
     ALBUMS("Albums"),
     ARTISTS("Artists"),
+    GENRES("Genres"),
     FOLDERS("Folders"),
     PLAYLISTS("Playlists"),
     FAVORITES("Favorites"),
@@ -94,6 +98,7 @@ fun LibraryScreen(
     var showCreate by remember { mutableStateOf(false) }
     var newName by remember { mutableStateOf("") }
     var openFolder by remember { mutableStateOf<FolderSummary?>(null) }
+    val scope = rememberCoroutineScope()
 
     val smartLists = buildList {
         if (recent.isNotEmpty()) add(Triple("Recently played", "${recent.size} tracks", recent))
@@ -236,6 +241,32 @@ fun LibraryScreen(
                                 subtitle = "${artist.trackCount} tracks",
                                 circular = true,
                                 onClick = { if (artistTracks.isNotEmpty()) player.playList(artistTracks, 0) }
+                            )
+                        }
+                    }
+                }
+            }
+
+            LibraryTab.GENRES -> {
+                if (local.genres.isEmpty()) {
+                    EmptyState(
+                        title = "Koi genre nahi",
+                        subtitle = "Device par genre-tagged gaane hone par yahan dikhenge."
+                    )
+                } else {
+                    LazyColumn(contentPadding = PaddingValues(bottom = 20.dp)) {
+                        items(local.genres) { entry ->
+                            MediaRow(
+                                imageUrl = "",
+                                title = entry.first,
+                                subtitle = "Genre",
+                                icon = Icons.Rounded.Category,
+                                onClick = {
+                                    scope.launch {
+                                        val tracks = browser.tracksForGenre(entry.second)
+                                        if (tracks.isNotEmpty()) player.playList(tracks, 0)
+                                    }
+                                }
                             )
                         }
                     }

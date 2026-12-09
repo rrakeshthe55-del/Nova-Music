@@ -23,6 +23,7 @@ data class LocalLibraryState(
     val albums: List<AlbumSummary> = emptyList(),
     val artists: List<ArtistSummary> = emptyList(),
     val folders: List<FolderSummary> = emptyList(),
+    val genres: List<Pair<String, Long>> = emptyList(),
     val error: String? = null
 )
 
@@ -55,6 +56,7 @@ class LibraryBrowserViewModel @Inject constructor(
                         albums = albumsOf(tracks),
                         artists = artistsOf(tracks),
                         folders = foldersOf(tracks),
+                        genres = runCatching { sources.localGenres() }.getOrDefault(emptyList()),
                         error = if (tracks.isEmpty()) {
                             "Device par koi audio file nahi mili. Audio permission allow karein, ya phone mein gaane add karein."
                         } else null
@@ -68,6 +70,8 @@ class LibraryBrowserViewModel @Inject constructor(
                 }
         }
     }
+
+    suspend fun tracksForGenre(genreId: Long): List<Track> = sources.localTracksForGenre(genreId)
 
     private fun albumsOf(tracks: List<Track>): List<AlbumSummary> = tracks
         .filter { !it.albumId.isNullOrBlank() && it.album.isNotBlank() }

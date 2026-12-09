@@ -35,6 +35,11 @@ class SettingsStore(private val context: Context) {
     private val translatorUrlKey = stringPreferencesKey("translator_url")
     private val translationTargetKey = stringPreferencesKey("translation_target")
     private val downloadQualityKey = stringPreferencesKey("download_quality")
+    private val scrobbleEnabledKey = androidx.datastore.preferences.core.booleanPreferencesKey("scrobble_enabled")
+    private val listenBrainzKey = stringPreferencesKey("listenbrainz_token")
+    private val lastFmKeyKey = stringPreferencesKey("lastfm_api_key")
+    private val lastFmSecretKey = stringPreferencesKey("lastfm_secret")
+    private val lastFmSessionKey = stringPreferencesKey("lastfm_session")
 
     val clientId: Flow<String> = context.settingsDataStore.data.map { it[clientIdKey].orEmpty() }
 
@@ -76,6 +81,21 @@ class SettingsStore(private val context: Context) {
     val downloadQuality: Flow<String> =
         context.settingsDataStore.data.map { it[downloadQualityKey] ?: "normal" }
 
+    val scrobbleEnabled: Flow<Boolean> =
+        context.settingsDataStore.data.map { it[scrobbleEnabledKey] ?: false }
+
+    val listenBrainzToken: Flow<String> =
+        context.settingsDataStore.data.map { it[listenBrainzKey].orEmpty() }
+
+    val lastFmApiKey: Flow<String> =
+        context.settingsDataStore.data.map { it[lastFmKeyKey].orEmpty() }
+
+    val lastFmSecret: Flow<String> =
+        context.settingsDataStore.data.map { it[lastFmSecretKey].orEmpty() }
+
+    val lastFmSessionKey: Flow<String> =
+        context.settingsDataStore.data.map { it[lastFmSessionKey].orEmpty() }
+
     val recentSearches: Flow<List<String>> = context.settingsDataStore.data.map { prefs ->
         val raw = prefs[recentKey] ?: return@map emptyList()
         runCatching {
@@ -100,6 +120,22 @@ class SettingsStore(private val context: Context) {
 
     suspend fun setMobileQuality(quality: String) {
         context.settingsDataStore.edit { it[mobileQualityKey] = quality }
+    }
+
+    suspend fun setScrobbleEnabled(enabled: Boolean) {
+        context.settingsDataStore.edit { it[scrobbleEnabledKey] = enabled }
+    }
+
+    suspend fun setListenBrainzToken(token: String) {
+        context.settingsDataStore.edit { it[listenBrainzKey] = token.trim() }
+    }
+
+    suspend fun setLastFmCredentials(apiKey: String, secret: String, session: String) {
+        context.settingsDataStore.edit {
+            it[lastFmKeyKey] = apiKey.trim()
+            it[lastFmSecretKey] = secret.trim()
+            it[lastFmSessionKey] = session.trim()
+        }
     }
 
     suspend fun setDownloadQuality(quality: String) {

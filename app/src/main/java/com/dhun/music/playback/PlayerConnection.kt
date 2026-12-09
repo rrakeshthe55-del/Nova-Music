@@ -55,6 +55,8 @@ class PlayerConnection(
     private val localPath: (String) -> String?,
     private val radio: suspend (Track) -> List<Track>,
     private val fallback: suspend (Track) -> Track? = { null },
+    private val onNowPlaying: (Track) -> Unit = {},
+    private val onScrobble: (Track, Long) -> Unit = { _, _ -> },
     private val persistQueue: (List<Track>, Int, Long) -> Unit = { _, _, _ -> },
     private val savedQueue: suspend () -> com.dhun.music.data.local.SavedQueue? = { null }
 ) {
@@ -75,6 +77,8 @@ class PlayerConnection(
     private var sleepEndOfTrack = false
     private var sleepDeadlineMs = 0L
     private var lastQueueSignature = ""
+    private var startedTrack: Track? = null
+    private var startedAtSeconds = 0L
     private var retryCount = 0
     private var retryLimit = 1
     private var crossfadeEnabled = false
@@ -129,6 +133,18 @@ class PlayerConnection(
                 }
 
                 override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
+                    val nowSeconds = System.currentTimeMillis() / 1000L
+                    startedTrack?.let { previous ->
+                        if (nowSeconds - startedAtSeconds >= 30L) {
+                            onScrobble(previous, startedAtSeconds)
+                        }
+                    }
+                    val next = mediaItem?.mediaId?.let { knownTracks[it] } ?: mediaItem?.toTrack()
+                    if (next != null) {
+                        startedTrack = next
+                        startedAtSeconds = nowSeconds
+                        onNowPlaying(next)
+                    }
                     if (crossfadeEnabled && crossfadeMs > 0L) {
                         fadeInUntilMs = System.currentTimeMillis() + crossfadeMs
                     }

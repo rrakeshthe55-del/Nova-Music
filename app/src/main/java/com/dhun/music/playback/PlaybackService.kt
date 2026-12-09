@@ -9,6 +9,8 @@ import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaSessionService
 import com.dhun.music.data.local.SettingsStore
+import dagger.hilt.android.AndroidEntryPoint
+import javax.inject.Inject
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -22,7 +24,11 @@ import kotlinx.coroutines.launch
  * Background playback. Media3 shows the media notification for this session
  * automatically, so the app keeps playing when it is in the background.
  */
+@AndroidEntryPoint
 class PlaybackService : MediaSessionService() {
+
+    @Inject
+    lateinit var settings: SettingsStore
 
     private var mediaSession: MediaSession? = null
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
@@ -36,7 +42,7 @@ class PlaybackService : MediaSessionService() {
             .build()
 
         val bufferSetting = runCatching {
-            runBlocking { SettingsStore(applicationContext).bufferSize.first() }
+            runBlocking { settings.bufferSize.first() }
         }.getOrDefault("medium")
 
         val loadControl = when (bufferSetting) {
@@ -67,7 +73,7 @@ class PlaybackService : MediaSessionService() {
 
         // Skip silence is an ExoPlayer feature; the toggle in Settings drives it.
         serviceScope.launch {
-            SettingsStore(applicationContext).skipSilence.collectLatest { enabled ->
+            settings.skipSilence.collectLatest { enabled ->
                 runCatching { player.skipSilenceEnabled = enabled }
             }
         }
