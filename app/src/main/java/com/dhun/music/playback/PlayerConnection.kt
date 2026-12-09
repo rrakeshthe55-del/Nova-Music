@@ -1,0 +1,281 @@
+package com.dhun.music.playback
+
+import android.content.ComponentName
+import android.content.Context
+import androidx.media3.common.MediaItem
+import androidx.media3.common.Player
+import androidx.media3.session.MediaController
+import androidx.media3.session.SessionToken
+import com.dhun.music.data.model.Track
+import com.google.common.util.concurrent.ListenableFuture
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.guava.await
+import kotlinx.coroutines.launch
+
+data class PlayerUiState(
+    val isConnected: Boolean = false,
+    val currentTrack: Track? = null,
+    val isPlaying: Boolean = false,
+    val positionMs: Long = 0L,
+    val durationMs: Long = 0L,
+    val shuffle: Boolean = false,
+    val repeatMode: Int = Player.REPEAT_MODE_OFF,
+    val queue: List<Track> = emptyList(),
+    val currentIndex: Int = 0,
+    val volume: Float = 1f,
+    val radioEnabled: Boolean = true,
+    val radioLoading: Boolean = false
+)
+
+/**
+ * Single MediaController connected to [PlaybackService], shared by every screen
+ * through the app graph. All playback state reaches Compose as StateFlow.
+ *
+ * [localPath] returns the downloaded file for a track (offline playback) and
+ * [radio] supplies similar tracks for endless playback when the queue ends.
+ */
+class PlayerConnection(
+    private val context: Context,
+    private val scope: CoroutineScope,
+    private val localPath: (String) -> String?,
+    private val radio: suspend (Track) -> List<Track>
+) {
+
+    private var controllerFuture: ListenableFuture<MediaController>? = null
+    private var controller: MediaController? = null
+    private val knownTracks = LinkedHashMap<String, Track>()
+
+    private val _state = MutableStateFlow(PlayerUiState())
+    val state: StateFlow<PlayerUiState> = _state.asStateFlow()
+
+    private var radioLoading = false
+    private var radioEnabled = true
+
+    fun connect() {
+        if (controller != null || controllerFuture != null) return
+        val token = SessionToken(context, ComponentName(context, PlaybackService::class.java))
+        val future = MediaController.Builder(context, token).buildAsync()
+        controllerFuture = future
+        scope.launch {
+            val connected = runCatching { future.await() }.getOrNull() ?: return@launch
+            controller = connected
+            connected.addListener(object : Player.Listener {
+                override fun onEvents(player: Player, events: Player.Events) {
+                    publish()
+                }
+
+                override fun onPlaybackStateChanged(playbackState: Int) {
+                    if (playbackState == Player.STATE_ENDED) {
+                        loadRadioTracks()
+                    }
+                }
+            })
+            publish()
+            startTicker()
+        }
+    }
+
+    private fun startTicker() {
+        scope.launch {
+            while (true) {
+                val current = controller
+                if (current != null && current.isPlaying) {
+                    _state.value = _state.value.copy(
+                        positionMs = current.currentPosition.coerceAtLeast(0L),
+                        durationMs = current.duration.coerceAtLeast(0L)
+                    )
+                }
+                delay(500L)
+            }
+        }
+    }
+
+    private fun mediaItemFor(track: Track): MediaItem = track.toMediaItem(localPath(track.id))
+
+    private fun publish() {
+        val current = controller ?: return
+        val item = current.currentMediaItem
+        val track = item?.let { knownTracks[it.mediaId] ?: it.toTrack() }
+        val queue = (0 until current.mediaItemCount).mapNotNull { index ->
+            val mediaItem = current.getMediaItemAt(index)
+            knownTracks[mediaItem.mediaId] ?: mediaItem.toTrack()
+        }
+        _state.value = PlayerUiState(
+            isConnected = true,
+            currentTrack = track,
+            isPlaying = current.isPlaying,
+            positionMs = current.currentPosition.coerceAtLeast(0L),
+            durationMs = when {
+                current.duration > 0L -> current.duration
+                track != null && track.durationSec > 0 -> track.durationSec * 1000L
+                else -> 0L
+            },
+            shuffle = current.shuffleModeEnabled,
+            repeatMode = current.repeatMode,
+            queue = queue,
+            currentIndex = current.currentMediaItemIndex,
+            volume = current.volume,
+            radioEnabled = radioEnabled,
+            radioLoading = radioLoading
+        )
+    }
+
+    fun playTracks(tracks: List<Track>, startIndex: Int) {
+        val current = controller ?: return
+        val playable = tracks.filter { it.streamUrl.isNotBlank() }
+        if (playable.isEmpty()) return
+        playable.forEach { knownTracks[it.id] = it }
+        val index = startIndex.coerceIn(0, playable.lastIndex)
+        current.setMediaItems(playable.map { mediaItemFor(it) }, index, 0L)
+        current.prepare()
+        current.play()
+        publish()
+    }
+
+    fun playAt(index: Int) {
+        val current = controller ?: return
+        if (index !in 0 until current.mediaItemCount) return
+        current.seekToDefaultPosition(index)
+        current.play()
+        publish()
+    }
+
+    fun playNext(track: Track) {
+        val current = controller ?: return
+        knownTracks[track.id] = track
+        val insertAt = (current.currentMediaItemIndex + 1).coerceAtMost(current.mediaItemCount)
+        current.addMediaItem(insertAt, mediaItemFor(track))
+        if (current.mediaItemCount == 1) {
+            current.prepare()
+            current.play()
+        }
+        publish()
+    }
+
+    fun addToQueue(track: Track) {
+        val current = controller ?: return
+        knownTracks[track.id] = track
+        current.addMediaItem(mediaItemFor(track))
+        if (current.mediaItemCount == 1) {
+            current.prepare()
+            current.play()
+        }
+        publish()
+    }
+
+    fun removeFromQueue(index: Int) {
+        val current = controller ?: return
+        if (index in 0 until current.mediaItemCount) {
+            current.removeMediaItem(index)
+            publish()
+        }
+    }
+
+    fun togglePlayPause() {
+        val current = controller ?: return
+        if (current.isPlaying) {
+            current.pause()
+        } else {
+            if (current.playbackState == Player.STATE_IDLE) current.prepare()
+            current.play()
+        }
+        publish()
+    }
+
+    fun next() {
+        controller?.let {
+            if (it.hasNextMediaItem()) it.seekToNextMediaItem() else it.seekTo(0L)
+            it.play()
+            publish()
+        }
+    }
+
+    fun previous() {
+        controller?.let {
+            if (it.currentPosition > 4000L) {
+                it.seekTo(0L)
+            } else if (it.hasPreviousMediaItem()) {
+                it.seekToPreviousMediaItem()
+            } else {
+                it.seekTo(0L)
+            }
+            publish()
+        }
+    }
+
+    fun seekTo(positionMs: Long) {
+        controller?.let {
+            it.seekTo(positionMs.coerceIn(0L, maxOf(0L, it.duration)))
+            _state.value = _state.value.copy(positionMs = positionMs)
+        }
+    }
+
+    fun setShuffle(enabled: Boolean) {
+        controller?.let {
+            it.shuffleModeEnabled = enabled
+            publish()
+        }
+    }
+
+    fun cycleRepeat() {
+        controller?.let {
+            it.repeatMode = when (it.repeatMode) {
+                Player.REPEAT_MODE_OFF -> Player.REPEAT_MODE_ALL
+                Player.REPEAT_MODE_ALL -> Player.REPEAT_MODE_ONE
+                else -> Player.REPEAT_MODE_OFF
+            }
+            publish()
+        }
+    }
+
+    fun setVolume(volume: Float) {
+        controller?.let {
+            it.volume = volume.coerceIn(0f, 1f)
+            _state.value = _state.value.copy(volume = it.volume)
+        }
+    }
+
+    fun setRadioEnabled(enabled: Boolean) {
+        radioEnabled = enabled
+        publish()
+    }
+
+    /** Endless playback: when the queue finishes, similar tracks are appended. */
+    private fun loadRadioTracks() {
+        if (!radioEnabled || radioLoading) return
+        val current = controller ?: return
+        val seed = _state.value.currentTrack ?: return
+        radioLoading = true
+        publish()
+        scope.launch {
+            val queued = (0 until current.mediaItemCount)
+                .map { current.getMediaItemAt(it).mediaId }
+                .toSet()
+            val more = runCatching { radio(seed) }.getOrDefault(emptyList())
+                .filter { candidate -> candidate.id !in queued }
+                .distinctBy { it.id }
+                .take(10)
+            if (more.isNotEmpty() && controller === current) {
+                more.forEach { candidate -> knownTracks[candidate.id] = candidate }
+                val firstNewIndex = current.mediaItemCount
+                current.addMediaItems(more.map { mediaItemFor(it) })
+                current.seekToDefaultPosition(firstNewIndex)
+                current.prepare()
+                current.play()
+            }
+            radioLoading = false
+            publish()
+        }
+    }
+
+    fun clearQueue() {
+        controller?.let {
+            it.clearMediaItems()
+            publish()
+        }
+    }
+}

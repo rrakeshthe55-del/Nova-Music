@@ -1,0 +1,48 @@
+package com.dhun.music.data.local
+
+import android.content.Context
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.preferencesDataStore
+import com.google.gson.Gson
+import com.google.gson.reflect.TypeToken
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
+
+private val Context.settingsDataStore by preferencesDataStore(name = "dhun_settings")
+
+class SettingsStore(private val context: Context) {
+
+    private val gson = Gson()
+    private val clientIdKey = stringPreferencesKey("jamendo_client_id")
+    private val recentKey = stringPreferencesKey("recent_searches")
+
+    val clientId: Flow<String> = context.settingsDataStore.data.map { it[clientIdKey].orEmpty() }
+
+    val recentSearches: Flow<List<String>> = context.settingsDataStore.data.map { prefs ->
+        val raw = prefs[recentKey] ?: return@map emptyList()
+        runCatching {
+            val type = object : TypeToken<List<String>>() {}.type
+            gson.fromJson<List<String>>(raw, type)
+        }.getOrNull().orEmpty()
+    }
+
+    suspend fun currentClientId(): String = clientId.first()
+
+    suspend fun setClientId(value: String) {
+        context.settingsDataStore.edit { it[clientIdKey] = value.trim() }
+    }
+
+    suspend fun addRecentSearch(query: String) {
+        val cleaned = query.trim()
+        if (cleaned.isEmpty()) return
+        val current = recentSearches.first()
+        val next = (listOf(cleaned) + current.filterNot { it.equals(cleaned, ignoreCase = true) }).take(10)
+        context.settingsDataStore.edit { it[recentKey] = gson.toJson(next) }
+    }
+
+    suspend fun clearRecentSearches() {
+        context.settingsDataStore.edit { it[recentKey] = gson.toJson(emptyList<String>()) }
+    }
+}

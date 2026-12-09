@@ -1,0 +1,58 @@
+package com.dhun.music
+
+import android.app.Application
+import com.dhun.music.data.local.AccountRepository
+import com.dhun.music.data.local.DownloadRepository
+import com.dhun.music.data.local.LibraryRepository
+import com.dhun.music.data.local.SettingsStore
+import com.dhun.music.data.remote.LyricsRepository
+import com.dhun.music.data.remote.Network
+import com.dhun.music.data.repo.MusicRepository
+import com.dhun.music.data.sync.FirebaseSyncBackend
+import com.dhun.music.data.sync.LocalOnlySync
+import com.dhun.music.data.sync.SyncBackend
+import com.dhun.music.playback.PlayerConnection
+import com.google.firebase.FirebaseApp
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+
+class DhunApplication : Application() {
+
+    lateinit var graph: Graph
+        private set
+
+    override fun onCreate() {
+        super.onCreate()
+        graph = Graph(this)
+        graph.player.connect()
+    }
+}
+
+/** Tiny hand-rolled service locator: one place that owns every long-lived object. */
+class Graph(application: Application) {
+
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+
+    val settings = SettingsStore(application)
+    val library = LibraryRepository(application, scope)
+    val downloads = DownloadRepository(application, scope)
+    val music = MusicRepository(Network.jamendo, settings)
+    val lyrics = LyricsRepository(Network.lyrics)
+
+    private val syncBackend: SyncBackend =
+        if (runCatching { FirebaseApp.getApps(application).isNotEmpty() }.getOrDefault(false)) {
+            FirebaseSyncBackend(application)
+        } else {
+            LocalOnlySync()
+        }
+
+    val account = AccountRepository(application, library, syncBackend, scope)
+
+    val player = PlayerConnection(
+        context = application,
+        scope = scope,
+        localPath = { trackId -> downloads.localPath(trackId) },
+        radio = { seed -> music.similar(seed.id) }
+    )
+}
