@@ -53,7 +53,7 @@ fun SearchScreen(
 
     Column(modifier = modifier.fillMaxSize()) {
         Text(
-            text = "Explore",
+            text = "Search",
             style = MaterialTheme.typography.displaySmall,
             color = MaterialTheme.colorScheme.onBackground,
             modifier = Modifier.padding(start = 20.dp, top = 12.dp)

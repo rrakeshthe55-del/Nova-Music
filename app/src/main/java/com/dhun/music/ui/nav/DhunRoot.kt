@@ -21,6 +21,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Download
+import androidx.compose.material.icons.rounded.Radio
+import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Explore
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.LibraryMusic
@@ -58,12 +60,14 @@ import com.dhun.music.ui.screens.BackupScreen
 import com.dhun.music.ui.screens.DeveloperScreen
 import com.dhun.music.ui.screens.DownloadsScreen
 import com.dhun.music.ui.screens.EqualizerScreen
+import com.dhun.music.ui.screens.ExploreScreen
 import com.dhun.music.ui.screens.FullscreenLyricsScreen
 import com.dhun.music.ui.screens.HomeScreen
 import com.dhun.music.ui.screens.LIKED_PLAYLIST_ID
 import com.dhun.music.ui.screens.LibraryScreen
 import com.dhun.music.ui.screens.PlaylistScreen
 import com.dhun.music.ui.screens.PlayerScreen
+import com.dhun.music.ui.screens.RadioScreen
 import com.dhun.music.ui.screens.SearchScreen
 import com.dhun.music.ui.screens.SettingsScreen
 import com.dhun.music.ui.screens.SourcesScreen
@@ -77,7 +81,7 @@ import com.dhun.music.vm.PlayerViewModel
 import com.dhun.music.vm.SearchViewModel
 import com.dhun.music.vm.SettingsViewModel
 
-private val tabRoutes = listOf("home", "explore", "library", "downloads", "settings")
+private val tabRoutes = listOf("home", "explore", "radio", "library", "search")
 
 @Composable
 fun DhunRoot() {
@@ -165,12 +169,21 @@ fun DhunRoot() {
                         player = playerVm,
                         lib = libraryVm,
                         blurPercent = settingsState.blurPercent,
-                        onOpenSettings = { navController.switchTab("settings") },
-                        onOpenSearch = { navController.switchTab("explore") },
-                        onOpenDownloads = { navController.switchTab("downloads") }
+                        onOpenSettings = { navController.navigate("settings") },
+                        onOpenSearch = { navController.switchTab("search") },
+                        onOpenDownloads = { navController.navigate("downloads") }
                     )
                 }
                 composable("explore") {
+                    ExploreScreen(
+                        player = playerVm,
+                        onOpenSearch = { navController.switchTab("search") }
+                    )
+                }
+                composable("radio") {
+                    RadioScreen(player = playerVm, lib = libraryVm)
+                }
+                composable("search") {
                     SearchScreen(vm = searchVm, player = playerVm, lib = libraryVm)
                 }
                 composable("library") {
@@ -179,7 +192,7 @@ fun DhunRoot() {
                         player = playerVm,
                         onOpenLiked = { navController.navigate("playlist/$LIKED_PLAYLIST_ID") },
                         onOpenPlaylist = { id -> navController.navigate("playlist/$id") },
-                        onOpenDownloads = { navController.switchTab("downloads") },
+                        onOpenDownloads = { navController.navigate("downloads") },
                         onOpenAccount = { navController.navigate("account") }
                     )
                 }
@@ -306,9 +319,9 @@ private fun FloatingNavBar(
             ) {
                 NavTab(Icons.Rounded.Home, "Home", currentRoute == "home") { onTab("home") }
                 NavTab(Icons.Rounded.Explore, "Explore", currentRoute == "explore") { onTab("explore") }
+                NavTab(Icons.Rounded.Radio, "Radio", currentRoute == "radio") { onTab("radio") }
                 NavTab(Icons.Rounded.LibraryMusic, "Library", currentRoute == "library") { onTab("library") }
-                NavTab(Icons.Rounded.Download, "Downloads", currentRoute == "downloads") { onTab("downloads") }
-                NavTab(Icons.Rounded.Settings, "Settings", currentRoute == "settings") { onTab("settings") }
+                NavTab(Icons.Rounded.Search, "Search", currentRoute == "search") { onTab("search") }
             }
         }
     }

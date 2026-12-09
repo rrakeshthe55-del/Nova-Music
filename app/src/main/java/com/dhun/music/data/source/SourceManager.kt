@@ -138,6 +138,18 @@ class SourceManager(
         return result.getOrDefault(emptyList())
     }
 
+    /** Used by the Explore mood cards: plain keyword search across enabled sources. */
+    suspend fun moodTracks(query: String, limit: Int = 30): List<Track> = coroutineScope {
+        val cleaned = query.trim()
+        if (cleaned.isEmpty()) return@coroutineScope emptyList()
+        enabledSources()
+            .filter { it.info.canSearch }
+            .map { source -> async { runCatching { source.searchTracks(cleaned, limit) }.getOrDefault(emptyList()) } }
+            .awaitAll()
+            .flatten()
+            .distinctBy { "${it.provider}|${it.id}" }
+    }
+
     suspend fun trending(limit: Int = 20): List<Track> = coroutineScope {
         enabledSources()
             .map { source -> async { runCatching { source.trending(limit) }.getOrDefault(emptyList()) } }

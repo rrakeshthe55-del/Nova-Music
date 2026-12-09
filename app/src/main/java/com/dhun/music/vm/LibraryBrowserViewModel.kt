@@ -41,6 +41,8 @@ class LibraryBrowserViewModel @Inject constructor(
 
     val mostPlayed: StateFlow<List<Track>> = history.mostPlayed
 
+    val stats: StateFlow<com.dhun.music.data.repo.ListenStats> = history.stats
+
     init {
         load()
     }

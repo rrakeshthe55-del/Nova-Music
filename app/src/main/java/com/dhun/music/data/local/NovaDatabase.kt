@@ -36,8 +36,17 @@ data class PlayCountEntity(
     val lastPlayedAt: Long
 )
 
+data class PlayStats(
+    val plays: Int? = null,
+    val seconds: Long? = null,
+    val firstAt: Long? = null
+)
+
 @Dao
 interface PlayCountDao {
+
+    @Query("SELECT SUM(count) AS plays, SUM(count * durationSec) AS seconds, MIN(lastPlayedAt) AS firstAt FROM play_counts")
+    suspend fun stats(): PlayStats?
 
     @Query("SELECT * FROM play_counts ORDER BY count DESC, lastPlayedAt DESC LIMIT :limit")
     suspend fun mostPlayed(limit: Int): List<PlayCountEntity>

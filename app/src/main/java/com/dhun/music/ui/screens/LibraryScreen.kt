@@ -49,6 +49,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -92,6 +94,7 @@ fun LibraryScreen(
     val local by browser.state.collectAsStateWithLifecycle()
     val recent by browser.recent.collectAsStateWithLifecycle()
     val mostPlayed by browser.mostPlayed.collectAsStateWithLifecycle()
+    val stats by browser.stats.collectAsStateWithLifecycle()
 
     val likedIds = library.liked.map { it.id }.toSet()
     var tab by remember { mutableStateOf(LibraryTab.SONGS) }
@@ -148,6 +151,65 @@ fun LibraryScreen(
                     contentDescription = "Downloads",
                     tint = MaterialTheme.colorScheme.onSurfaceVariant
                 )
+            }
+        }
+
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 20.dp, vertical = 4.dp)
+                .clip(RoundedCornerShape(22.dp))
+                .background(
+                    Brush.linearGradient(
+                        listOf(Color(0xFF2A2A33), MaterialTheme.colorScheme.primary.copy(alpha = 0.45f))
+                    )
+                )
+                .padding(16.dp)
+        ) {
+            Column {
+                Text(
+                    text = "YOUR LISTENING EXPERIENCE",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = Color.White.copy(alpha = 0.75f)
+                )
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    text = "${stats.totalMinutes}",
+                    style = MaterialTheme.typography.displaySmall,
+                    color = Color.White
+                )
+                Text(
+                    text = "MINUTES LISTENED",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = Color.White.copy(alpha = 0.75f)
+                )
+                Spacer(Modifier.height(10.dp))
+                Row {
+                    Column(Modifier.weight(1f)) {
+                        Text(
+                            text = stats.topTrack.ifBlank { "—" },
+                            style = MaterialTheme.typography.titleMedium,
+                            color = Color.White,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        Text(
+                            text = "${stats.totalPlays} plays · all time",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = Color.White.copy(alpha = 0.75f)
+                        )
+                    }
+                    Text(
+                        text = if (stats.firstPlayAt > 0L) {
+                            "since " + java.text.SimpleDateFormat("dd/MM/yy", java.util.Locale.getDefault())
+                                .format(java.util.Date(stats.firstPlayAt))
+                        } else {
+                            "new"
+                        },
+                        style = MaterialTheme.typography.labelSmall,
+                        color = Color.White.copy(alpha = 0.85f)
+                    )
+                }
             }
         }
 

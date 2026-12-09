@@ -14,6 +14,14 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /** Recently played, stored in Room. */
+data class ListenStats(
+    val totalPlays: Int = 0,
+    val totalMinutes: Int = 0,
+    val firstPlayAt: Long = 0L,
+    val topTrack: String = "",
+    val topArtist: String = ""
+)
+
 class HistoryRepository(
     private val dao: RecentPlayDao,
     private val playCountDao: PlayCountDao,
@@ -26,9 +34,28 @@ class HistoryRepository(
     private val _mostPlayed = MutableStateFlow<List<Track>>(emptyList())
     val mostPlayed: StateFlow<List<Track>> = _mostPlayed.asStateFlow()
 
+    private val _stats = MutableStateFlow(ListenStats())
+    val stats: StateFlow<ListenStats> = _stats.asStateFlow()
+
     init {
         scope.launch { refresh() }
         scope.launch { refreshMostPlayed() }
+    }
+
+    private suspend fun refreshStats() {
+        withContext(Dispatchers.IO) {
+            runCatching {
+                val raw = playCountDao.stats()
+                val top = playCountDao.mostPlayed(1).firstOrNull()
+                _stats.value = ListenStats(
+                    totalPlays = raw?.plays ?: 0,
+                    totalMinutes = ((raw?.seconds ?: 0L) / 60L).toInt(),
+                    firstPlayAt = raw?.firstAt ?: 0L,
+                    topTrack = top?.title.orEmpty(),
+                    topArtist = top?.artist.orEmpty()
+                )
+            }
+        }
     }
 
     private suspend fun refreshMostPlayed() {
@@ -74,6 +101,7 @@ class HistoryRepository(
             refresh()
             incrementCount(track)
             refreshMostPlayed()
+            refreshStats()
         }
     }
 
