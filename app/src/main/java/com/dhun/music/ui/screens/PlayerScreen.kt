@@ -108,6 +108,7 @@ import com.dhun.music.ui.components.DiscoverCard
 import com.dhun.music.ui.components.PillButton
 import com.dhun.music.ui.components.TrackRow
 import com.dhun.music.ui.components.Waveform
+import com.dhun.music.ui.components.rememberVm
 import com.dhun.music.vm.LibraryViewModel
 import com.dhun.music.vm.PlayerViewModel
 
