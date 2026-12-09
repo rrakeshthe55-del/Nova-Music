@@ -58,9 +58,11 @@ fun parseLrc(lrc: String): List<LyricsLine> {
         val body = raw.substring(match.range.last + 1)
 
         val words = mutableListOf<LyricsWord>()
+        var hasWordTags = false
         var cursor = 0
         var wordTime = lineTime
         for (wordMatch in WORD_TAG.findAll(body)) {
+            hasWordTags = true
             val chunk = body.substring(cursor, wordMatch.range.first)
             if (chunk.isNotBlank()) words += LyricsWord(wordTime, chunk)
             wordTime = timeOf(
@@ -71,13 +73,17 @@ fun parseLrc(lrc: String): List<LyricsLine> {
             cursor = wordMatch.range.last + 1
         }
         val tail = body.substring(cursor)
-        if (tail.isNotBlank()) words += LyricsWord(wordTime, tail)
+        if (hasWordTags && tail.isNotBlank()) words += LyricsWord(wordTime, tail)
 
         val text = body.replace(WORD_TAG, "").trim()
         if (text.isEmpty()) {
             null
         } else {
-            LyricsLine(lineTime, text, words.filter { it.text.isNotBlank() })
+            LyricsLine(
+                timeMs = lineTime,
+                text = text,
+                words = if (hasWordTags) words.filter { it.text.isNotBlank() } else emptyList()
+            )
         }
     }.sortedBy { it.timeMs }.toList()
 }
