@@ -1,6 +1,8 @@
 package com.dhun.music.vm
 
 import androidx.lifecycle.ViewModel
+import dagger.hilt.android.lifecycle.HiltViewModel
+import javax.inject.Inject
 import androidx.lifecycle.viewModelScope
 import com.dhun.music.data.model.AlbumSummary
 import com.dhun.music.data.model.Track
@@ -25,7 +27,8 @@ data class LocalLibraryState(
 )
 
 /** Device library: songs, albums, artists and folders derived from the MediaStore scan. */
-class LibraryBrowserViewModel(
+@HiltViewModel
+class LibraryBrowserViewModel @Inject constructor(
     private val sources: SourceManager,
     history: HistoryRepository
 ) : ViewModel() {

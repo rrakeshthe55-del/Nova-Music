@@ -1,6 +1,8 @@
 package com.dhun.music.vm
 
 import androidx.lifecycle.ViewModel
+import dagger.hilt.android.lifecycle.HiltViewModel
+import javax.inject.Inject
 import androidx.lifecycle.viewModelScope
 import com.dhun.music.playback.AudioEffectsHolder
 import com.dhun.music.playback.AudioInfo
@@ -25,7 +27,8 @@ data class EqUiState(
     val audioInfo: AudioInfo? = null
 )
 
-class EqualizerViewModel(player: PlayerConnection) : ViewModel() {
+@HiltViewModel
+class EqualizerViewModel @Inject constructor(player: PlayerConnection) : ViewModel() {
 
     private val _state = MutableStateFlow(EqUiState())
     val state: StateFlow<EqUiState> = _state.asStateFlow()

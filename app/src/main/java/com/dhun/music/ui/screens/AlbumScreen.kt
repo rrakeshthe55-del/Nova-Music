@@ -46,7 +46,7 @@ fun AlbumScreen(
     onBack: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val vm = rememberVm<AlbumViewModel> { AlbumViewModel(it.graph.music) }
+    val vm = rememberVm<AlbumViewModel>()
     val state by vm.state.collectAsStateWithLifecycle()
     val library by lib.state.collectAsStateWithLifecycle()
     val playerState by player.state.collectAsStateWithLifecycle()

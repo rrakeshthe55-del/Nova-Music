@@ -1,6 +1,8 @@
 package com.dhun.music.vm
 
 import androidx.lifecycle.ViewModel
+import dagger.hilt.android.lifecycle.HiltViewModel
+import javax.inject.Inject
 import androidx.lifecycle.viewModelScope
 import com.dhun.music.data.local.StorageManager
 import com.dhun.music.data.local.StorageUsage
@@ -15,7 +17,8 @@ data class StorageUiState(
     val message: String? = null
 )
 
-class StorageViewModel(private val storage: StorageManager) : ViewModel() {
+@HiltViewModel
+class StorageViewModel @Inject constructor(private val storage: StorageManager) : ViewModel() {
 
     private val _state = MutableStateFlow(StorageUiState())
     val state: StateFlow<StorageUiState> = _state.asStateFlow()

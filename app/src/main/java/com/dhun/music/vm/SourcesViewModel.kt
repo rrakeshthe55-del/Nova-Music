@@ -1,6 +1,8 @@
 package com.dhun.music.vm
 
 import androidx.lifecycle.ViewModel
+import dagger.hilt.android.lifecycle.HiltViewModel
+import javax.inject.Inject
 import androidx.lifecycle.viewModelScope
 import com.dhun.music.data.source.SourceHealth
 import com.dhun.music.data.source.SourceInfo
@@ -25,7 +27,8 @@ data class SourcesUiState(
     val subsonicMessage: String? = null
 )
 
-class SourcesViewModel(
+@HiltViewModel
+class SourcesViewModel @Inject constructor(
     private val sources: SourceManager,
     private val prefs: SourcePreferences
 ) : ViewModel() {

@@ -1,6 +1,8 @@
 package com.dhun.music.vm
 
 import androidx.lifecycle.ViewModel
+import dagger.hilt.android.lifecycle.HiltViewModel
+import javax.inject.Inject
 import androidx.lifecycle.viewModelScope
 import com.dhun.music.data.local.AccountRepository
 import com.dhun.music.data.local.AccountState
@@ -22,7 +24,8 @@ data class ArtistUiState(
     val error: String? = null
 )
 
-class ArtistViewModel(private val music: MusicRepository) : ViewModel() {
+@HiltViewModel
+class ArtistViewModel @Inject constructor(private val music: MusicRepository) : ViewModel() {
 
     private val _state = MutableStateFlow(ArtistUiState())
     val state: StateFlow<ArtistUiState> = _state.asStateFlow()
@@ -69,7 +72,8 @@ data class AlbumUiState(
     val error: String? = null
 )
 
-class AlbumViewModel(private val music: MusicRepository) : ViewModel() {
+@HiltViewModel
+class AlbumViewModel @Inject constructor(private val music: MusicRepository) : ViewModel() {
 
     private val _state = MutableStateFlow(AlbumUiState())
     val state: StateFlow<AlbumUiState> = _state.asStateFlow()
@@ -109,7 +113,8 @@ class AlbumViewModel(private val music: MusicRepository) : ViewModel() {
     }
 }
 
-class DownloadsViewModel(private val downloads: DownloadRepository) : ViewModel() {
+@HiltViewModel
+class DownloadsViewModel @Inject constructor(private val downloads: DownloadRepository) : ViewModel() {
 
     val entries: StateFlow<List<DownloadEntry>> = downloads.entries
     val progress: StateFlow<Map<String, Float>> = downloads.progress
@@ -124,7 +129,8 @@ class DownloadsViewModel(private val downloads: DownloadRepository) : ViewModel(
     fun clearFailure(trackId: String) = downloads.clearFailure(trackId)
 }
 
-class AccountViewModel(private val account: AccountRepository) : ViewModel() {
+@HiltViewModel
+class AccountViewModel @Inject constructor(private val account: AccountRepository) : ViewModel() {
 
     val state: StateFlow<AccountState> = account.state
 
@@ -143,7 +149,8 @@ class AccountViewModel(private val account: AccountRepository) : ViewModel() {
     fun restore() = account.restore()
 }
 
-class DeveloperViewModel(private val diagnostics: com.dhun.music.data.source.Diagnostics) : ViewModel() {
+@HiltViewModel
+class DeveloperViewModel @Inject constructor(private val diagnostics: com.dhun.music.data.source.Diagnostics) : ViewModel() {
 
     val entries: StateFlow<List<com.dhun.music.data.source.DiagEntry>> = diagnostics.entries
 

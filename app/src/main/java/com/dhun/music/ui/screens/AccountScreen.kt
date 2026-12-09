@@ -40,7 +40,7 @@ fun AccountScreen(
     onBack: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val vm = rememberVm<AccountViewModel> { AccountViewModel(it.graph.account) }
+    val vm = rememberVm<AccountViewModel>()
     val state by vm.state.collectAsStateWithLifecycle()
 
     var nameInput by remember(state.displayName) { mutableStateOf(state.displayName) }

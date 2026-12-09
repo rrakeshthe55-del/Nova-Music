@@ -52,7 +52,7 @@ fun ArtistScreen(
     onOpenAlbum: (String, String) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val vm = rememberVm<ArtistViewModel> { ArtistViewModel(it.graph.music) }
+    val vm = rememberVm<ArtistViewModel>()
     val state by vm.state.collectAsStateWithLifecycle()
     val library by lib.state.collectAsStateWithLifecycle()
     val playerState by player.state.collectAsStateWithLifecycle()

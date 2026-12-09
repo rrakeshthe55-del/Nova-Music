@@ -33,7 +33,7 @@ fun DeveloperScreen(
     onBack: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val vm = rememberVm<DeveloperViewModel> { DeveloperViewModel(it.graph.diagnostics) }
+    val vm = rememberVm<DeveloperViewModel>()
     val entries by vm.entries.collectAsStateWithLifecycle()
 
     Column(modifier = modifier.fillMaxSize()) {

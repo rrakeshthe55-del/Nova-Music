@@ -45,7 +45,7 @@ fun EqualizerScreen(
     onBack: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val vm = rememberVm<EqualizerViewModel> { EqualizerViewModel(it.graph.player) }
+    val vm = rememberVm<EqualizerViewModel>()
     val state by vm.state.collectAsStateWithLifecycle()
 
     Column(modifier = modifier.fillMaxSize()) {

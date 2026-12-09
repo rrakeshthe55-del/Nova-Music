@@ -83,21 +83,11 @@ fun DhunRoot() {
     val context = LocalContext.current
     val navController = rememberNavController()
 
-    val homeVm = rememberVm<HomeViewModel> {
-        HomeViewModel(it.graph.sources, it.graph.history, it.graph.music)
-    }
-    val searchVm = rememberVm<SearchViewModel> { SearchViewModel(it.graph.sources, it.graph.settings) }
-    val libraryVm = rememberVm<LibraryViewModel> { LibraryViewModel(it.graph.library) }
-    val playerVm = rememberVm<PlayerViewModel> {
-        PlayerViewModel(
-            it.graph.player,
-            it.graph.music,
-            it.graph.downloads,
-            it.graph.history,
-            it.graph.settings
-        )
-    }
-    val settingsVm = rememberVm<SettingsViewModel> { SettingsViewModel(it.graph.settings, it.graph.music) }
+    val homeVm = rememberVm<HomeViewModel>()
+    val searchVm = rememberVm<SearchViewModel>()
+    val libraryVm = rememberVm<LibraryViewModel>()
+    val playerVm = rememberVm<PlayerViewModel>()
+    val settingsVm = rememberVm<SettingsViewModel>()
 
     val playerState by playerVm.state.collectAsStateWithLifecycle()
     val settingsState by settingsVm.state.collectAsStateWithLifecycle()

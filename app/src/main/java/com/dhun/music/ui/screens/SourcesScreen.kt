@@ -59,7 +59,7 @@ fun SourcesScreen(
     onBack: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val vm = rememberVm<SourcesViewModel> { SourcesViewModel(it.graph.sources, it.graph.sourcePreferences) }
+    val vm = rememberVm<SourcesViewModel>()
     val state by vm.state.collectAsStateWithLifecycle()
 
     var url by remember(state.subsonic.baseUrl) { mutableStateOf(state.subsonic.baseUrl) }

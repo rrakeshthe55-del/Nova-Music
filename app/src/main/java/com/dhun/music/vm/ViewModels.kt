@@ -1,6 +1,8 @@
 package com.dhun.music.vm
 
 import androidx.lifecycle.ViewModel
+import dagger.hilt.android.lifecycle.HiltViewModel
+import javax.inject.Inject
 import androidx.lifecycle.viewModelScope
 import com.dhun.music.BuildConfig
 import com.dhun.music.data.local.DownloadEntry
@@ -34,7 +36,8 @@ data class HomeUiState(
     val needsKey: Boolean = false
 )
 
-class HomeViewModel(
+@HiltViewModel
+class HomeViewModel @Inject constructor(
     private val sources: SourceManager,
     private val history: HistoryRepository,
     private val music: MusicRepository
@@ -96,7 +99,8 @@ data class SearchUiState(
     val total: Int get() = groups.sumOf { it.tracks.size }
 }
 
-class SearchViewModel(
+@HiltViewModel
+class SearchViewModel @Inject constructor(
     private val sources: SourceManager,
     private val settings: SettingsStore
 ) : ViewModel() {
@@ -147,7 +151,8 @@ class SearchViewModel(
     }
 }
 
-class LibraryViewModel(private val library: LibraryRepository) : ViewModel() {
+@HiltViewModel
+class LibraryViewModel @Inject constructor(private val library: LibraryRepository) : ViewModel() {
 
     val state: StateFlow<LibraryState> = library.state
 
@@ -169,7 +174,8 @@ class LibraryViewModel(private val library: LibraryRepository) : ViewModel() {
     fun playlist(playlistId: String) = library.state.value.playlists.firstOrNull { it.id == playlistId }
 }
 
-class PlayerViewModel(
+@HiltViewModel
+class PlayerViewModel @Inject constructor(
     private val player: PlayerConnection,
     private val music: MusicRepository,
     private val downloads: DownloadRepository,
@@ -282,7 +288,8 @@ data class SettingsUiState(
     val downloadCleanupDays: Int = 0
 )
 
-class SettingsViewModel(
+@HiltViewModel
+class SettingsViewModel @Inject constructor(
     private val settings: SettingsStore,
     private val music: MusicRepository
 ) : ViewModel() {

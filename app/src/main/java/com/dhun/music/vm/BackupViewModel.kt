@@ -3,6 +3,9 @@ package com.dhun.music.vm
 import android.content.Context
 import android.net.Uri
 import androidx.lifecycle.ViewModel
+import dagger.hilt.android.qualifiers.ApplicationContext
+import dagger.hilt.android.lifecycle.HiltViewModel
+import javax.inject.Inject
 import androidx.lifecycle.viewModelScope
 import com.dhun.music.data.backup.BackupManager
 import kotlinx.coroutines.Dispatchers
@@ -21,9 +24,10 @@ data class BackupUiState(
     val isError: Boolean = false
 )
 
-class BackupViewModel(
+@HiltViewModel
+class BackupViewModel @Inject constructor(
     private val manager: BackupManager,
-    private val context: Context
+    @ApplicationContext private val context: Context
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(BackupUiState())

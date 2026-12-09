@@ -99,7 +99,6 @@ import coil.request.ImageRequest
 import coil.request.SuccessResult
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import com.dhun.music.DhunApplication
 import com.dhun.music.data.model.Lyrics
 import com.dhun.music.data.model.Track
 import com.dhun.music.data.model.formatDuration
@@ -138,7 +137,9 @@ fun PlayerScreen(
     var showLyrics by remember { mutableStateOf(false) }
     var showPlaylists by remember { mutableStateOf(false) }
 
-    val lyrics = rememberLyrics(track)
+    val lyricsVm = rememberVm<com.dhun.music.vm.LyricsViewModel>()
+    LaunchedEffect(track?.id) { lyricsVm.load(track) }
+    val lyrics by lyricsVm.state.collectAsStateWithLifecycle()
 
     LaunchedEffect(track?.id) {
         track?.let { player.loadSimilar(it.id) }
@@ -1633,15 +1634,3 @@ private fun AddToPlaylistSheet(
     }
 }
 
-@Composable
-private fun rememberLyrics(track: Track?): Lyrics? {
-    val app = LocalContext.current.applicationContext as DhunApplication
-    var lyrics by remember(track?.id) { mutableStateOf<Lyrics?>(null) }
-
-    LaunchedEffect(track?.id) {
-        lyrics = null
-        val current = track ?: return@LaunchedEffect
-        lyrics = app.graph.lyrics.fetch(current)
-    }
-    return lyrics
-}

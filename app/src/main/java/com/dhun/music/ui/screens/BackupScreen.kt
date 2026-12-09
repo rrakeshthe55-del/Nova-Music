@@ -31,7 +31,7 @@ fun BackupScreen(
     onBack: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val vm = rememberVm<BackupViewModel> { BackupViewModel(it.graph.backup, it) }
+    val vm = rememberVm<BackupViewModel>()
     val state by vm.state.collectAsStateWithLifecycle()
 
     val createLauncher = rememberLauncherForActivityResult(

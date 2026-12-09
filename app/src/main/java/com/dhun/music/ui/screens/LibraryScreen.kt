@@ -84,9 +84,7 @@ fun LibraryScreen(
 ) {
     val library by lib.state.collectAsStateWithLifecycle()
     val playerState by player.state.collectAsStateWithLifecycle()
-    val browser = rememberVm<LibraryBrowserViewModel> {
-        LibraryBrowserViewModel(it.graph.sources, it.graph.history)
-    }
+    val browser = rememberVm<LibraryBrowserViewModel>()
     val local by browser.state.collectAsStateWithLifecycle()
     val recent by browser.recent.collectAsStateWithLifecycle()
     val mostPlayed by browser.mostPlayed.collectAsStateWithLifecycle()

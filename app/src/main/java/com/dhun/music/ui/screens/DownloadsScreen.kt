@@ -43,7 +43,7 @@ fun DownloadsScreen(
     modifier: Modifier = Modifier,
     showBack: Boolean = true
 ) {
-    val vm = rememberVm<DownloadsViewModel> { DownloadsViewModel(it.graph.downloads) }
+    val vm = rememberVm<DownloadsViewModel>()
     val entries by vm.entries.collectAsStateWithLifecycle()
     val progress by vm.progress.collectAsStateWithLifecycle()
     val failed by vm.failed.collectAsStateWithLifecycle()

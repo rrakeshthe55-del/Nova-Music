@@ -36,7 +36,7 @@ fun StorageScreen(
     onBack: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val vm = rememberVm<StorageViewModel> { StorageViewModel(it.graph.storage) }
+    val vm = rememberVm<StorageViewModel>()
     val state by vm.state.collectAsStateWithLifecycle()
     val usage = state.usage
 
