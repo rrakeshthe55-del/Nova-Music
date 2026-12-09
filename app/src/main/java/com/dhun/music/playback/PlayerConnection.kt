@@ -2,6 +2,8 @@ package com.dhun.music.playback
 
 import android.content.ComponentName
 import android.content.Context
+import androidx.media3.common.C
+import androidx.media3.common.Format
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import androidx.media3.session.MediaController
@@ -52,6 +54,9 @@ class PlayerConnection(
     private val _state = MutableStateFlow(PlayerUiState())
     val state: StateFlow<PlayerUiState> = _state.asStateFlow()
 
+    private val _audioInfo = MutableStateFlow<AudioInfo?>(null)
+    val audioInfo: StateFlow<AudioInfo?> = _audioInfo.asStateFlow()
+
     private var radioLoading = false
     private var radioEnabled = true
 
@@ -66,6 +71,7 @@ class PlayerConnection(
             connected.addListener(object : Player.Listener {
                 override fun onEvents(player: Player, events: Player.Events) {
                     publish()
+                    _audioInfo.value = readAudioInfo(player)
                 }
 
                 override fun onPlaybackStateChanged(playbackState: Int) {
@@ -95,6 +101,45 @@ class PlayerConnection(
     }
 
     private fun mediaItemFor(track: Track): MediaItem = track.toMediaItem(localPath(track.id))
+
+    private fun readAudioInfo(player: Player): AudioInfo? {
+        for (group in player.currentTracks.groups) {
+            if (group.type != C.TRACK_TYPE_AUDIO || group.length == 0) continue
+            val format = group.getTrackFormat(0)
+            val mime = format.sampleMimeType ?: "unknown"
+            val codec = when (mime) {
+                "audio/mpeg" -> "MP3"
+                "audio/mp4a-latm" -> "AAC"
+                "audio/flac" -> "FLAC"
+                "audio/alac" -> "ALAC"
+                "audio/raw" -> "PCM"
+                "audio/wav", "audio/x-wav" -> "WAV"
+                "audio/opus" -> "Opus"
+                "audio/vorbis", "audio/ogg" -> "OGG"
+                else -> mime.substringAfter('/').uppercase()
+            }
+            val lossless = mime in setOf(
+                "audio/flac", "audio/alac", "audio/raw", "audio/wav", "audio/x-wav",
+                "audio/truehd", "audio/dts", "audio/mlp"
+            )
+            val bits = when (format.pcmEncoding) {
+                C.ENCODING_PCM_8BIT -> 8
+                C.ENCODING_PCM_16BIT -> 16
+                C.ENCODING_PCM_24BIT -> 24
+                C.ENCODING_PCM_32BIT, C.ENCODING_PCM_FLOAT -> 32
+                else -> 0
+            }
+            return AudioInfo(
+                codec = codec,
+                sampleRateHz = format.sampleRate,
+                channels = format.channelCount,
+                bitrateKbps = if (format.bitrate > 0) format.bitrate / 1000 else 0,
+                bitsPerSample = bits,
+                lossless = lossless
+            )
+        }
+        return null
+    }
 
     private fun publish() {
         val current = controller ?: return

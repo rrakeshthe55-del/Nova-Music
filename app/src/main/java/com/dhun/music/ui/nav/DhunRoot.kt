@@ -55,6 +55,7 @@ import com.dhun.music.ui.screens.AccountScreen
 import com.dhun.music.ui.screens.AlbumScreen
 import com.dhun.music.ui.screens.ArtistScreen
 import com.dhun.music.ui.screens.DownloadsScreen
+import com.dhun.music.ui.screens.EqualizerScreen
 import com.dhun.music.ui.screens.HomeScreen
 import com.dhun.music.ui.screens.LIKED_PLAYLIST_ID
 import com.dhun.music.ui.screens.LibraryScreen
@@ -190,7 +191,14 @@ fun DhunRoot() {
                     )
                 }
                 composable("settings") {
-                    SettingsScreen(vm = settingsVm, onBack = { navController.popBackStack() })
+                    SettingsScreen(
+                        vm = settingsVm,
+                        onBack = { navController.popBackStack() },
+                        onOpenEqualizer = { navController.navigate("equalizer") }
+                    )
+                }
+                composable("equalizer") {
+                    EqualizerScreen(onBack = { navController.popBackStack() })
                 }
                 composable("playlist/{playlistId}") { entry ->
                     PlaylistScreen(

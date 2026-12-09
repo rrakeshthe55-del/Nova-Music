@@ -44,6 +44,7 @@ import com.dhun.music.vm.SettingsViewModel
 fun SettingsScreen(
     vm: SettingsViewModel,
     onBack: () -> Unit,
+    onOpenEqualizer: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val state by vm.state.collectAsStateWithLifecycle()
@@ -151,6 +152,29 @@ fun SettingsScreen(
                     inactiveTrackColor = MaterialTheme.colorScheme.surfaceVariant
                 )
             )
+
+            Spacer(Modifier.height(20.dp))
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(18.dp))
+                    .clickable(onClick = onOpenEqualizer)
+                    .background(MaterialTheme.colorScheme.surface)
+                    .padding(horizontal = 16.dp, vertical = 14.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = "Equalizer & audio quality",
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.weight(1f)
+                )
+                Text(
+                    text = "Open",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.primary
+                )
+            }
 
             Spacer(Modifier.height(26.dp))
             Text(
