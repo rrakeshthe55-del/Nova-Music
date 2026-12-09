@@ -122,6 +122,7 @@ fun PlayerScreen(
     val library by lib.state.collectAsStateWithLifecycle()
     val similar by player.similar.collectAsStateWithLifecycle()
     val downloadEntries by player.downloadEntries.collectAsStateWithLifecycle()
+    val fallbackOffer by player.fallbackOffer.collectAsStateWithLifecycle()
     val downloadProgress by player.downloadProgress.collectAsStateWithLifecycle()
 
     val track = state.currentTrack
@@ -219,6 +220,69 @@ fun PlayerScreen(
             gestureModifier = gestureModifier,
             modifier = modifier
         )
+    }
+
+    val offer = fallbackOffer
+    if (offer != null) {
+        ModalBottomSheet(
+            onDismissRequest = { player.dismissFallback() },
+            containerColor = MaterialTheme.colorScheme.surface
+        ) {
+            Column(Modifier.padding(horizontal = 20.dp, vertical = 8.dp)) {
+                Text(
+                    text = "Ye track nahi chal raha",
+                    style = MaterialTheme.typography.headlineSmall,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+                Spacer(Modifier.height(6.dp))
+                Text(
+                    text = "${offer.failed.title} · ${offer.failed.artist}" +
+                        (offer.reason?.let { " (${it})" } ?: ""),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Spacer(Modifier.height(14.dp))
+                if (offer.alternative != null) {
+                    Text(
+                        text = "Wahi gaana ${offer.alternative.provider} par mila:",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        text = "${offer.alternative.title} · ${offer.alternative.artist}",
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                    Spacer(Modifier.height(12.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        PillButton(text = "Play this", onClick = { player.acceptFallback() })
+                        PillButton(
+                            text = "Skip",
+                            filled = false,
+                            onClick = { player.skipFailedTrack() }
+                        )
+                    }
+                } else {
+                    Text(
+                        text = "Doosre enabled sources par bhi yahi recording nahi mili. " +
+                            "Alag recording apne aap nahi bajayenge.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                    Spacer(Modifier.height(12.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        PillButton(text = "Skip track", onClick = { player.skipFailedTrack() })
+                        PillButton(
+                            text = "Close",
+                            filled = false,
+                            onClick = { player.dismissFallback() }
+                        )
+                    }
+                }
+                Spacer(Modifier.height(16.dp))
+            }
+        }
     }
 
     if (showQueue) {

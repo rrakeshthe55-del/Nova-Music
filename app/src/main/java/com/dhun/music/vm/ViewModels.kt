@@ -181,6 +181,8 @@ class PlayerViewModel(
     private val _similar = MutableStateFlow<List<Track>>(emptyList())
     val similar: StateFlow<List<Track>> = _similar.asStateFlow()
 
+    val fallbackOffer: StateFlow<com.dhun.music.playback.AlternativeOffer?> = player.fallbackOffer
+
     val downloadEntries: StateFlow<List<DownloadEntry>> = downloads.entries
     val downloadProgress: StateFlow<Map<String, Float>> = downloads.progress
 
@@ -218,6 +220,12 @@ class PlayerViewModel(
     fun clearQueue() = player.clearQueue()
 
     fun setPlaybackSpeed(speed: Float) = player.setPlaybackSpeed(speed)
+
+    fun acceptFallback() = player.acceptFallback()
+
+    fun skipFailedTrack() = player.skipFailedTrack()
+
+    fun dismissFallback() = player.dismissFallback()
 
     fun startSleepTimer(minutes: Int) = player.startSleepTimer(minutes)
 

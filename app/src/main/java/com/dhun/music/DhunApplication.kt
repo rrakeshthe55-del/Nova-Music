@@ -91,6 +91,7 @@ class Graph(application: Application) {
         scope = scope,
         localPath = { trackId -> downloads.localPath(trackId) },
         radio = { seed -> music.similar(seed.id) },
+        fallback = { failed -> sources.resolveAlternative(failed) },
         persistQueue = { tracks, index, position ->
             scope.launch { queueStore.save(tracks, index, position) }
         },

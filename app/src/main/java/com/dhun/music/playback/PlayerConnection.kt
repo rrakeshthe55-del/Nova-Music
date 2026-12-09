@@ -18,6 +18,12 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.guava.await
 import kotlinx.coroutines.launch
 
+data class AlternativeOffer(
+    val failed: Track,
+    val alternative: Track?,
+    val reason: String? = null
+)
+
 data class PlayerUiState(
     val isConnected: Boolean = false,
     val currentTrack: Track? = null,
@@ -48,6 +54,7 @@ class PlayerConnection(
     private val scope: CoroutineScope,
     private val localPath: (String) -> String?,
     private val radio: suspend (Track) -> List<Track>,
+    private val fallback: suspend (Track) -> Track? = { null },
     private val persistQueue: (List<Track>, Int, Long) -> Unit = { _, _, _ -> },
     private val savedQueue: suspend () -> com.dhun.music.data.local.SavedQueue? = { null }
 ) {
@@ -68,6 +75,10 @@ class PlayerConnection(
     private var sleepEndOfTrack = false
     private var sleepDeadlineMs = 0L
     private var lastQueueSignature = ""
+    private var retryCount = 0
+
+    private val _fallbackOffer = MutableStateFlow<AlternativeOffer?>(null)
+    val fallbackOffer: StateFlow<AlternativeOffer?> = _fallbackOffer.asStateFlow()
 
     fun connect() {
         if (controller != null || controllerFuture != null) return
@@ -86,6 +97,29 @@ class PlayerConnection(
                 override fun onPlaybackStateChanged(playbackState: Int) {
                     if (playbackState == Player.STATE_ENDED) {
                         loadRadioTracks()
+                    }
+                    if (playbackState == Player.STATE_READY) {
+                        retryCount = 0
+                    }
+                }
+
+                override fun onPlayerError(error: androidx.media3.common.PlaybackException) {
+                    val failed = _state.value.currentTrack ?: return
+                    if (retryCount < 1) {
+                        retryCount++
+                        scope.launch {
+                            delay(900L)
+                            runCatching { connected.prepare() }
+                        }
+                        return
+                    }
+                    scope.launch {
+                        val alternative = runCatching { fallback(failed) }.getOrNull()
+                        _fallbackOffer.value = AlternativeOffer(
+                            failed = failed,
+                            alternative = alternative,
+                            reason = error.errorCodeName
+                        )
                     }
                 }
 
@@ -335,6 +369,31 @@ class PlayerConnection(
             it.volume = volume.coerceIn(0f, 1f)
             _state.value = _state.value.copy(volume = it.volume)
         }
+    }
+
+    /** Swaps the failed item for the same recording from another provider. */
+    fun acceptFallback() {
+        val offer = _fallbackOffer.value ?: return
+        val alternative = offer.alternative ?: return
+        val current = controller ?: return
+        knownTracks[alternative.id] = alternative
+        val index = current.currentMediaItemIndex
+        current.replaceMediaItem(index, mediaItemFor(alternative))
+        retryCount = 0
+        current.prepare()
+        current.play()
+        _fallbackOffer.value = null
+        publish()
+    }
+
+    fun skipFailedTrack() {
+        _fallbackOffer.value = null
+        retryCount = 0
+        next()
+    }
+
+    fun dismissFallback() {
+        _fallbackOffer.value = null
     }
 
     fun setPlaybackSpeed(speed: Float) {
