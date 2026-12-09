@@ -66,6 +66,7 @@ import com.dhun.music.ui.screens.PlayerScreen
 import com.dhun.music.ui.screens.SearchScreen
 import com.dhun.music.ui.screens.SettingsScreen
 import com.dhun.music.ui.screens.SourcesScreen
+import com.dhun.music.ui.screens.StorageScreen
 import com.dhun.music.ui.theme.NovaTheme
 import com.dhun.music.ui.theme.NovaVisualMode
 import com.dhun.music.ui.theme.accentColor
@@ -200,7 +201,8 @@ fun DhunRoot() {
                         onOpenEqualizer = { navController.navigate("equalizer") },
                         onOpenSources = { navController.navigate("sources") },
                         onOpenDeveloper = { navController.navigate("developer") },
-                        onOpenBackup = { navController.navigate("backup") }
+                        onOpenBackup = { navController.navigate("backup") },
+                        onOpenStorage = { navController.navigate("storage") }
                     )
                 }
                 composable("equalizer") {
@@ -214,6 +216,9 @@ fun DhunRoot() {
                 }
                 composable("backup") {
                     BackupScreen(onBack = { navController.popBackStack() })
+                }
+                composable("storage") {
+                    StorageScreen(onBack = { navController.popBackStack() })
                 }
                 composable("playlist/{playlistId}") { entry ->
                     PlaylistScreen(

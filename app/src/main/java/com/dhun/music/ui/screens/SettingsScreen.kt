@@ -50,6 +50,7 @@ fun SettingsScreen(
     onOpenSources: () -> Unit,
     onOpenDeveloper: () -> Unit,
     onOpenBackup: () -> Unit,
+    onOpenStorage: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val state by vm.state.collectAsStateWithLifecycle()
@@ -201,6 +202,33 @@ fun SettingsScreen(
                 ThemeChip("Large", state.bufferSize == "large") { vm.setBufferSize("large") }
             }
 
+            Spacer(Modifier.height(10.dp))
+            Text(
+                text = "Playback retries",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Spacer(Modifier.height(6.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf(0, 1, 2, 3).forEach { limit ->
+                    ThemeChip("$limit", state.retryLimit == limit) { vm.setRetryLimit(limit) }
+                }
+            }
+            Spacer(Modifier.height(10.dp))
+            Text(
+                text = "Network timeout (aglay start par)",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Spacer(Modifier.height(6.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf(15, 30, 60).forEach { seconds ->
+                    ThemeChip("${seconds}s", state.networkTimeoutSec == seconds) {
+                        vm.setNetworkTimeout(seconds)
+                    }
+                }
+            }
+
             Spacer(Modifier.height(20.dp))
             Text(
                 text = "Accent colour",
@@ -282,6 +310,8 @@ fun SettingsScreen(
             SettingsLink(title = "Developer diagnostics", subtitle = "Provider calls, timings, errors", onClick = onOpenDeveloper)
             Spacer(Modifier.height(8.dp))
             SettingsLink(title = "Backup & restore", subtitle = "Liked songs, playlists, settings", onClick = onOpenBackup)
+            Spacer(Modifier.height(8.dp))
+            SettingsLink(title = "Storage & cache", subtitle = "Kitni jagah, cache clear", onClick = onOpenStorage)
 
             Spacer(Modifier.height(20.dp))
             Row(

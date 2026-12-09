@@ -262,7 +262,9 @@ data class SettingsUiState(
     val crossfadeSeconds: Int = 6,
     val wifiQuality: String = "normal",
     val mobileQuality: String = "low",
-    val bufferSize: String = "medium"
+    val bufferSize: String = "medium",
+    val retryLimit: Int = 1,
+    val networkTimeoutSec: Int = 20
 )
 
 class SettingsViewModel(
@@ -315,6 +317,12 @@ class SettingsViewModel(
         viewModelScope.launch {
             settings.bufferSize.collect { b -> _state.value = _state.value.copy(bufferSize = b) }
         }
+        viewModelScope.launch {
+            settings.retryLimit.collect { r -> _state.value = _state.value.copy(retryLimit = r) }
+        }
+        viewModelScope.launch {
+            settings.networkTimeoutSec.collect { t -> _state.value = _state.value.copy(networkTimeoutSec = t) }
+        }
     }
 
     fun onClientIdChange(value: String) {
@@ -363,6 +371,14 @@ class SettingsViewModel(
 
     fun setBufferSize(size: String) {
         viewModelScope.launch { settings.setBufferSize(size) }
+    }
+
+    fun setRetryLimit(limit: Int) {
+        viewModelScope.launch { settings.setRetryLimit(limit) }
+    }
+
+    fun setNetworkTimeout(seconds: Int) {
+        viewModelScope.launch { settings.setNetworkTimeout(seconds) }
     }
 
     fun save() {

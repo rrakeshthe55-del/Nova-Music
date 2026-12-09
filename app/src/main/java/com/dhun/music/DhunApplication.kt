@@ -8,6 +8,7 @@ import com.dhun.music.data.local.DownloadRepository
 import com.dhun.music.data.local.NetworkQualityProvider
 import com.dhun.music.data.local.NovaDatabase
 import com.dhun.music.data.local.QueueStore
+import com.dhun.music.data.local.StorageManager
 import com.dhun.music.data.local.LibraryRepository
 import com.dhun.music.data.local.SettingsStore
 import com.dhun.music.data.remote.LyricsRepository
@@ -38,6 +39,7 @@ class DhunApplication : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        Network.init(this)
         graph = Graph(this)
         graph.player.connect()
         graph.observePlaybackSettings()
@@ -64,6 +66,7 @@ class Graph(application: Application) {
 
     val account = AccountRepository(application, library, syncBackend, scope)
     val backup = BackupManager(library, settings)
+    val storage = StorageManager(application, downloads)
 
     private val database: NovaDatabase = Room.databaseBuilder(
         application,
@@ -96,6 +99,9 @@ class Graph(application: Application) {
                 settings.crossfadeSeconds
             ) { enabled, seconds -> enabled to seconds }
                 .collect { (enabled, seconds) -> player.setCrossfade(enabled, seconds) }
+        }
+        scope.launch {
+            settings.retryLimit.collect { limit -> player.setRetryLimit(limit) }
         }
     }
 

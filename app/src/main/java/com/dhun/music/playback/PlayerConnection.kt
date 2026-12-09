@@ -76,6 +76,7 @@ class PlayerConnection(
     private var sleepDeadlineMs = 0L
     private var lastQueueSignature = ""
     private var retryCount = 0
+    private var retryLimit = 1
     private var crossfadeEnabled = false
     private var crossfadeMs = 6000L
     private var userVolume = 1f
@@ -109,7 +110,7 @@ class PlayerConnection(
 
                 override fun onPlayerError(error: androidx.media3.common.PlaybackException) {
                     val failed = _state.value.currentTrack ?: return
-                    if (retryCount < 1) {
+                    if (retryCount < retryLimit) {
                         retryCount++
                         scope.launch {
                             delay(900L)
@@ -376,6 +377,10 @@ class PlayerConnection(
         userVolume = volume.coerceIn(0f, 1f)
         _state.value = _state.value.copy(volume = userVolume)
         applyFadeVolume()
+    }
+
+    fun setRetryLimit(limit: Int) {
+        retryLimit = limit.coerceIn(0, 3)
     }
 
     fun setCrossfade(enabled: Boolean, seconds: Int) {

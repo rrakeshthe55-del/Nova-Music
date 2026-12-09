@@ -28,6 +28,8 @@ class SettingsStore(private val context: Context) {
     private val wifiQualityKey = stringPreferencesKey("wifi_quality")
     private val mobileQualityKey = stringPreferencesKey("mobile_quality")
     private val bufferKey = stringPreferencesKey("buffer_size")
+    private val retryKey = androidx.datastore.preferences.core.intPreferencesKey("retry_limit")
+    private val timeoutKey = androidx.datastore.preferences.core.intPreferencesKey("network_timeout")
 
     val clientId: Flow<String> = context.settingsDataStore.data.map { it[clientIdKey].orEmpty() }
 
@@ -53,6 +55,10 @@ class SettingsStore(private val context: Context) {
 
     val bufferSize: Flow<String> = context.settingsDataStore.data.map { it[bufferKey] ?: "medium" }
 
+    val retryLimit: Flow<Int> = context.settingsDataStore.data.map { it[retryKey] ?: 1 }
+
+    val networkTimeoutSec: Flow<Int> = context.settingsDataStore.data.map { it[timeoutKey] ?: 20 }
+
     val recentSearches: Flow<List<String>> = context.settingsDataStore.data.map { prefs ->
         val raw = prefs[recentKey] ?: return@map emptyList()
         runCatching {
@@ -77,6 +83,14 @@ class SettingsStore(private val context: Context) {
 
     suspend fun setMobileQuality(quality: String) {
         context.settingsDataStore.edit { it[mobileQualityKey] = quality }
+    }
+
+    suspend fun setRetryLimit(limit: Int) {
+        context.settingsDataStore.edit { it[retryKey] = limit.coerceIn(0, 3) }
+    }
+
+    suspend fun setNetworkTimeout(seconds: Int) {
+        context.settingsDataStore.edit { it[timeoutKey] = seconds.coerceIn(10, 60) }
     }
 
     suspend fun setBufferSize(size: String) {
