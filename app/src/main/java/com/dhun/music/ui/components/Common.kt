@@ -397,9 +397,10 @@ fun PillButton(
 fun Waveform(
     fraction: Float,
     modifier: Modifier = Modifier,
-    bars: Int = 46
+    bars: Int = 46,
+    activeColor: Color = Color.Unspecified
 ) {
-    val active = MaterialTheme.colorScheme.primary
+    val active = if (activeColor == Color.Unspecified) MaterialTheme.colorScheme.primary else activeColor
     val inactive = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.35f)
 
     Canvas(modifier = modifier) {

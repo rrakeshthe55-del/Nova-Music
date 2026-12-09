@@ -248,7 +248,8 @@ data class SettingsUiState(
     val visualMode: String = "glass",
     val accentId: String = "orange",
     val blurPercent: Int = 40,
-    val playerLayout: String = "classic"
+    val playerLayout: String = "classic",
+    val skipSilence: Boolean = true
 )
 
 class SettingsViewModel(
@@ -283,6 +284,9 @@ class SettingsViewModel(
         viewModelScope.launch {
             settings.playerLayout.collect { layout -> _state.value = _state.value.copy(playerLayout = layout) }
         }
+        viewModelScope.launch {
+            settings.skipSilence.collect { enabled -> _state.value = _state.value.copy(skipSilence = enabled) }
+        }
     }
 
     fun onClientIdChange(value: String) {
@@ -307,6 +311,10 @@ class SettingsViewModel(
 
     fun setPlayerLayout(layout: String) {
         viewModelScope.launch { settings.setPlayerLayout(layout) }
+    }
+
+    fun setSkipSilence(enabled: Boolean) {
+        viewModelScope.launch { settings.setSkipSilence(enabled) }
     }
 
     fun save() {

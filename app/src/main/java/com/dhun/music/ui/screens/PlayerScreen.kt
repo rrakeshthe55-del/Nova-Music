@@ -1,5 +1,11 @@
 package com.dhun.music.ui.screens
 
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
@@ -68,6 +74,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
@@ -76,10 +83,18 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.common.Player
+import androidx.core.graphics.drawable.toBitmap
+import androidx.palette.graphics.Palette
 import coil.compose.AsyncImage
+import coil.imageLoader
+import coil.request.ImageRequest
+import coil.request.SuccessResult
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import com.dhun.music.DhunApplication
 import com.dhun.music.data.model.Lyrics
 import com.dhun.music.data.model.Track
@@ -337,9 +352,10 @@ private fun ClassicPlayer(
         PlayerTopBar(title = "Now playing", onClose = onClose)
         Spacer(Modifier.height(10.dp))
 
-        Artwork(
+        val artworkColor = rememberArtworkPalette(track.imageUrl)
+        AnimatedArtwork(
             url = track.imageUrl,
-            size = 320.dp,
+            accent = artworkColor,
             corner = 30.dp,
             modifier = Modifier
                 .fillMaxWidth()
@@ -355,11 +371,13 @@ private fun ClassicPlayer(
             fraction = fraction,
             modifier = Modifier
                 .fillMaxWidth()
-                .height(46.dp)
+                .height(46.dp),
+            activeColor = artworkColor
         )
         SeekSlider(
             fraction = fraction,
             durationMs = durationMs,
+            accent = artworkColor,
             onDrag = { dragFraction = it },
             onCommit = {
                 dragFraction?.let { player.seekTo((it * durationMs).toLong()) }
@@ -369,7 +387,7 @@ private fun ClassicPlayer(
         TimeRow(fraction = fraction, durationMs = durationMs)
         Spacer(Modifier.height(6.dp))
 
-        ControlsRow(state = state, player = player)
+        ControlsRow(state = state, player = player, accent = artworkColor)
         Spacer(Modifier.height(8.dp))
 
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -897,15 +915,17 @@ private fun SeekSlider(
     fraction: Float,
     durationMs: Long,
     onDrag: (Float) -> Unit,
-    onCommit: () -> Unit
+    onCommit: () -> Unit,
+    accent: Color = Color.Unspecified
 ) {
+    val tint = if (accent == Color.Unspecified) MaterialTheme.colorScheme.primary else accent
     Slider(
         value = fraction,
         onValueChange = onDrag,
         onValueChangeFinished = onCommit,
         colors = SliderDefaults.colors(
-            thumbColor = MaterialTheme.colorScheme.primary,
-            activeTrackColor = MaterialTheme.colorScheme.primary,
+            thumbColor = tint,
+            activeTrackColor = tint,
             inactiveTrackColor = MaterialTheme.colorScheme.surfaceVariant
         ),
         modifier = Modifier.fillMaxWidth()
@@ -930,7 +950,12 @@ private fun TimeRow(fraction: Float, durationMs: Long) {
 }
 
 @Composable
-private fun ControlsRow(state: PlayerUiState, player: PlayerViewModel) {
+private fun ControlsRow(
+    state: PlayerUiState,
+    player: PlayerViewModel,
+    accent: Color = Color.Unspecified
+) {
+    val tint = if (accent == Color.Unspecified) MaterialTheme.colorScheme.primary else accent
     Row(
         modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
@@ -959,14 +984,14 @@ private fun ControlsRow(state: PlayerUiState, player: PlayerViewModel) {
             modifier = Modifier
                 .size(72.dp)
                 .clip(CircleShape)
-                .background(MaterialTheme.colorScheme.primary)
+                .background(tint)
                 .clickable { player.toggle() },
             contentAlignment = Alignment.Center
         ) {
             Icon(
                 imageVector = if (state.isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
                 contentDescription = if (state.isPlaying) "Pause" else "Play",
-                tint = MaterialTheme.colorScheme.onPrimary,
+                tint = Color.White,
                 modifier = Modifier.size(38.dp)
             )
         }
@@ -1072,6 +1097,88 @@ private fun Modifier.playerGestures(
             totalY += amount.y
         }
     )
+}
+
+@Composable
+private fun rememberArtworkPalette(url: String): Color {
+    val context = LocalContext.current
+    var color by remember(url) { mutableStateOf(Color.Unspecified) }
+
+    LaunchedEffect(url) {
+        if (url.isBlank()) return@LaunchedEffect
+        runCatching {
+            val request = ImageRequest.Builder(context).data(url).build()
+            val result = context.imageLoader.execute(request)
+            val bitmap = (result as? SuccessResult)?.drawable?.toBitmap()
+            if (bitmap != null) {
+                val palette = withContext(Dispatchers.Default) { Palette.from(bitmap).generate() }
+                val picked = palette.getVibrantColor(0).takeIf { it != 0 }
+                    ?: palette.getDominantColor(0).takeIf { it != 0 }
+                    ?: palette.getMutedColor(0).takeIf { it != 0 }
+                if (picked != null) color = Color(picked)
+            }
+        }
+    }
+    return color
+}
+
+/** Album canvas: the artwork slowly breathes (Ken Burns) inside a coloured frame. */
+@Composable
+private fun AnimatedArtwork(
+    url: String,
+    accent: Color,
+    corner: Dp,
+    modifier: Modifier = Modifier
+) {
+    val frameColor = if (accent == Color.Unspecified) {
+        MaterialTheme.colorScheme.surfaceVariant
+    } else {
+        accent
+    }
+    val transition = rememberInfiniteTransition(label = "albumCanvas")
+    val scale by transition.animateFloat(
+        initialValue = 1f,
+        targetValue = 1.09f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 12000, easing = LinearEasing),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "scale"
+    )
+    val drift by transition.animateFloat(
+        initialValue = -8f,
+        targetValue = 8f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 15000, easing = LinearEasing),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "drift"
+    )
+
+    Box(
+        modifier = modifier
+            .clip(RoundedCornerShape(corner))
+            .background(
+                Brush.linearGradient(
+                    listOf(frameColor.copy(alpha = 0.55f), MaterialTheme.colorScheme.surfaceVariant)
+                )
+            )
+    ) {
+        if (url.isNotBlank()) {
+            AsyncImage(
+                model = url,
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .graphicsLayer {
+                        scaleX = scale
+                        scaleY = scale
+                        translationX = drift
+                    }
+            )
+        }
+    }
 }
 
 private fun speedLabel(speed: Float): String {

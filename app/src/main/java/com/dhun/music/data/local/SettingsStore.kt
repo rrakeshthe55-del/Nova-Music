@@ -22,6 +22,7 @@ class SettingsStore(private val context: Context) {
     private val accentKey = stringPreferencesKey("accent_id")
     private val blurKey = androidx.datastore.preferences.core.intPreferencesKey("blur_percent")
     private val playerLayoutKey = stringPreferencesKey("player_layout")
+    private val skipSilenceKey = androidx.datastore.preferences.core.booleanPreferencesKey("skip_silence")
 
     val clientId: Flow<String> = context.settingsDataStore.data.map { it[clientIdKey].orEmpty() }
 
@@ -35,6 +36,8 @@ class SettingsStore(private val context: Context) {
 
     val playerLayout: Flow<String> = context.settingsDataStore.data.map { it[playerLayoutKey] ?: "classic" }
 
+    val skipSilence: Flow<Boolean> = context.settingsDataStore.data.map { it[skipSilenceKey] ?: true }
+
     val recentSearches: Flow<List<String>> = context.settingsDataStore.data.map { prefs ->
         val raw = prefs[recentKey] ?: return@map emptyList()
         runCatching {
@@ -44,6 +47,10 @@ class SettingsStore(private val context: Context) {
     }
 
     suspend fun currentClientId(): String = clientId.first()
+
+    suspend fun setSkipSilence(enabled: Boolean) {
+        context.settingsDataStore.edit { it[skipSilenceKey] = enabled }
+    }
 
     suspend fun setPlayerLayout(layout: String) {
         context.settingsDataStore.edit { it[playerLayoutKey] = layout }
