@@ -31,6 +31,7 @@ class SettingsStore(private val context: Context) {
     private val retryKey = androidx.datastore.preferences.core.intPreferencesKey("retry_limit")
     private val timeoutKey = androidx.datastore.preferences.core.intPreferencesKey("network_timeout")
     private val lyricsOffsetKey = androidx.datastore.preferences.core.intPreferencesKey("lyrics_offset_ms")
+    private val cleanupKey = androidx.datastore.preferences.core.intPreferencesKey("download_cleanup_days")
 
     val clientId: Flow<String> = context.settingsDataStore.data.map { it[clientIdKey].orEmpty() }
 
@@ -62,6 +63,8 @@ class SettingsStore(private val context: Context) {
 
     val lyricsOffsetMs: Flow<Int> = context.settingsDataStore.data.map { it[lyricsOffsetKey] ?: 0 }
 
+    val downloadCleanupDays: Flow<Int> = context.settingsDataStore.data.map { it[cleanupKey] ?: 0 }
+
     val recentSearches: Flow<List<String>> = context.settingsDataStore.data.map { prefs ->
         val raw = prefs[recentKey] ?: return@map emptyList()
         runCatching {
@@ -86,6 +89,10 @@ class SettingsStore(private val context: Context) {
 
     suspend fun setMobileQuality(quality: String) {
         context.settingsDataStore.edit { it[mobileQualityKey] = quality }
+    }
+
+    suspend fun setDownloadCleanupDays(days: Int) {
+        context.settingsDataStore.edit { it[cleanupKey] = days.coerceIn(0, 365) }
     }
 
     suspend fun setLyricsOffset(ms: Int) {

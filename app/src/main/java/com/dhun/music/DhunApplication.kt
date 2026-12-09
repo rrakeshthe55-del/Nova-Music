@@ -30,6 +30,7 @@ import com.google.firebase.FirebaseApp
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 class DhunApplication : Application() {
@@ -102,6 +103,10 @@ class Graph(application: Application) {
         }
         scope.launch {
             settings.retryLimit.collect { limit -> player.setRetryLimit(limit) }
+        }
+        scope.launch {
+            val days = settings.downloadCleanupDays.first()
+            if (days > 0) downloads.cleanupOlderThan(days)
         }
     }
 

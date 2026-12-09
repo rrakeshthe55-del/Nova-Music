@@ -278,7 +278,8 @@ data class SettingsUiState(
     val mobileQuality: String = "low",
     val bufferSize: String = "medium",
     val retryLimit: Int = 1,
-    val networkTimeoutSec: Int = 20
+    val networkTimeoutSec: Int = 20,
+    val downloadCleanupDays: Int = 0
 )
 
 class SettingsViewModel(
@@ -337,6 +338,11 @@ class SettingsViewModel(
         viewModelScope.launch {
             settings.networkTimeoutSec.collect { t -> _state.value = _state.value.copy(networkTimeoutSec = t) }
         }
+        viewModelScope.launch {
+            settings.downloadCleanupDays.collect { d ->
+                _state.value = _state.value.copy(downloadCleanupDays = d)
+            }
+        }
     }
 
     fun onClientIdChange(value: String) {
@@ -393,6 +399,10 @@ class SettingsViewModel(
 
     fun setNetworkTimeout(seconds: Int) {
         viewModelScope.launch { settings.setNetworkTimeout(seconds) }
+    }
+
+    fun setDownloadCleanupDays(days: Int) {
+        viewModelScope.launch { settings.setDownloadCleanupDays(days) }
     }
 
     fun save() {

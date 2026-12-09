@@ -113,10 +113,15 @@ class DownloadsViewModel(private val downloads: DownloadRepository) : ViewModel(
 
     val entries: StateFlow<List<DownloadEntry>> = downloads.entries
     val progress: StateFlow<Map<String, Float>> = downloads.progress
+    val failed: StateFlow<Map<String, String>> = downloads.failed
 
     fun remove(trackId: String) = downloads.remove(trackId)
 
     fun download(track: Track) = downloads.download(track)
+
+    fun retry(track: Track) = downloads.retry(track)
+
+    fun clearFailure(trackId: String) = downloads.clearFailure(trackId)
 }
 
 class AccountViewModel(private val account: AccountRepository) : ViewModel() {

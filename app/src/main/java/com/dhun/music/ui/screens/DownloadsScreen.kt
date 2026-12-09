@@ -45,6 +45,7 @@ fun DownloadsScreen(
     val vm = rememberVm<DownloadsViewModel> { DownloadsViewModel(it.graph.downloads) }
     val entries by vm.entries.collectAsStateWithLifecycle()
     val progress by vm.progress.collectAsStateWithLifecycle()
+    val failed by vm.failed.collectAsStateWithLifecycle()
     val library by lib.state.collectAsStateWithLifecycle()
     val playerState by player.state.collectAsStateWithLifecycle()
 
@@ -83,6 +84,29 @@ fun DownloadsScreen(
             }
             if (tracks.isNotEmpty()) {
                 PillButton(text = "Play", onClick = { player.playList(tracks, 0) })
+            }
+        }
+
+        if (failed.isNotEmpty()) {
+            Column(Modifier.padding(horizontal = 20.dp, vertical = 4.dp)) {
+                Text(
+                    text = "${failed.size} download fail hue",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.error
+                )
+                failed.entries.take(3).forEach { entry ->
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            text = entry.value,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.weight(1f)
+                        )
+                        TextButton(onClick = { vm.clearFailure(entry.key) }) {
+                            Text(text = "Dismiss", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    }
+                }
             }
         }
 

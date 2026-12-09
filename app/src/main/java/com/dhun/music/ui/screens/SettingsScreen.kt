@@ -314,6 +314,27 @@ fun SettingsScreen(
             SettingsLink(title = "Storage & cache", subtitle = "Kitni jagah, cache clear", onClick = onOpenStorage)
 
             Spacer(Modifier.height(20.dp))
+            Text(
+                text = "Download auto-cleanup",
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onBackground
+            )
+            Spacer(Modifier.height(6.dp))
+            Text(
+                text = "Purane downloads app start par delete ho jayenge",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Spacer(Modifier.height(8.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf(0 to "Off", 7 to "7 days", 30 to "30 days", 90 to "90 days").forEach { option ->
+                    ThemeChip(option.second, state.downloadCleanupDays == option.first) {
+                        vm.setDownloadCleanupDays(option.first)
+                    }
+                }
+            }
+
+            Spacer(Modifier.height(20.dp))
             Row(
                 modifier = Modifier
                     .fillMaxWidth()

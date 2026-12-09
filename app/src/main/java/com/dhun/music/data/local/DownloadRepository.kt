@@ -7,6 +7,8 @@ import androidx.datastore.preferences.preferencesDataStore
 import com.dhun.music.data.model.Track
 import com.dhun.music.data.remote.Network
 import com.google.gson.Gson
+import com.mpatric.mp3agic.ID3v24Tag
+import com.mpatric.mp3agic.Mp3File
 import com.google.gson.reflect.TypeToken
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -37,6 +39,10 @@ class DownloadRepository(private val context: Context, private val scope: Corout
 
     private val _progress = MutableStateFlow<Map<String, Float>>(emptyMap())
     val progress: StateFlow<Map<String, Float>> = _progress.asStateFlow()
+
+    /** trackId -> reason, so the Downloads screen can offer a retry. */
+    private val _failed = MutableStateFlow<Map<String, String>>(emptyMap())
+    val failed: StateFlow<Map<String, String>> = _failed.asStateFlow()
 
     init {
         scope.launch {
@@ -98,14 +104,88 @@ class DownloadRepository(private val context: Context, private val scope: Corout
             _progress.value = _progress.value - track.id
 
             if (finished && target.exists()) {
+                embedTags(target, track)
                 val next = _entries.value.filterNot { it.track.id == track.id } +
                     DownloadEntry(track, target.absolutePath)
                 _entries.value = next
+                _failed.value = _failed.value - track.id
                 persist(next)
             } else {
                 part.delete()
+                _failed.value = _failed.value + (track.id to "Download fail ho gaya")
             }
         }
+    }
+
+    fun retry(track: Track) {
+        _failed.value = _failed.value - track.id
+        download(track)
+    }
+
+    fun clearFailure(trackId: String) {
+        _failed.value = _failed.value - trackId
+    }
+
+    /** Deletes downloads older than [days] (0 = keep everything). */
+    suspend fun cleanupOlderThan(days: Int) {
+        if (days <= 0) return
+        val cutoff = System.currentTimeMillis() - days * 24L * 60L * 60L * 1000L
+        withContext(Dispatchers.IO) {
+            val keep = mutableListOf<DownloadEntry>()
+            _entries.value.forEach { entry ->
+                val file = File(entry.path)
+                if (file.exists() && file.lastModified() >= cutoff) {
+                    keep += entry
+                } else {
+                    runCatching { file.delete() }
+                }
+            }
+            if (keep.size != _entries.value.size) {
+                _entries.value = keep
+                persist(keep)
+            }
+        }
+    }
+
+    /**
+     * Writes ID3 tags (title/artist/album + artwork) into the downloaded MP3.
+     * Other formats are left untouched — no fake "tagged" state.
+     */
+    private fun embedTags(file: File, track: Track) {
+        if (!file.name.endsWith(".mp3", ignoreCase = true)) return
+        runCatching {
+            val artworkBytes = fetchArtwork(track.imageUrl)
+            val mp3 = Mp3File(file)
+            val tag = if (mp3.hasId3v2Tag()) mp3.id3v2Tag else ID3v24Tag()
+            tag.title = track.title
+            tag.artist = track.artist
+            tag.album = track.album
+            if (artworkBytes != null) {
+                tag.setAlbumImage(artworkBytes, "image/jpeg")
+            }
+            mp3.id3v2Tag = tag
+
+            val tagged = File(file.parentFile, file.nameWithoutExtension + ".tagged.mp3")
+            mp3.save(tagged.absolutePath)
+            if (tagged.exists() && tagged.length() > 0) {
+                file.delete()
+                tagged.renameTo(file)
+            } else {
+                tagged.delete()
+            }
+        }
+    }
+
+    private fun fetchArtwork(url: String): ByteArray? {
+        if (url.isBlank()) return null
+        return runCatching {
+            val request = Request.Builder().url(url).build()
+            Network.http.newCall(request).execute().use { response ->
+                val body = response.body ?: return null
+                if (body.contentLength() > 2L * 1024L * 1024L) return null
+                body.bytes()
+            }
+        }.getOrNull()
     }
 
     fun remove(trackId: String) {
