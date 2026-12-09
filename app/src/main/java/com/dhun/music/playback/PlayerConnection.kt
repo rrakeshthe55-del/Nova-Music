@@ -200,7 +200,7 @@ class PlayerConnection(
             volume = current.volume,
             radioEnabled = radioEnabled,
             radioLoading = radioLoading,
-            playbackSpeed = current.playbackSpeed,
+            playbackSpeed = current.playbackParameters.speed,
             sleepRemainingSec = sleepRemaining(),
             sleepEndOfTrack = sleepEndOfTrack
         )

@@ -23,6 +23,7 @@ import com.google.firebase.FirebaseApp
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 
 class DhunApplication : Application() {
 
@@ -78,7 +79,9 @@ class Graph(application: Application) {
         scope = scope,
         localPath = { trackId -> downloads.localPath(trackId) },
         radio = { seed -> music.similar(seed.id) },
-        persistQueue = { tracks, index, position -> queueStore.save(tracks, index, position) },
+        persistQueue = { tracks, index, position ->
+            scope.launch { queueStore.save(tracks, index, position) }
+        },
         savedQueue = { queueStore.load() }
     )
 }
