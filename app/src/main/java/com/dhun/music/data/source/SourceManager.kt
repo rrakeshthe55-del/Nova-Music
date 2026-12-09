@@ -205,6 +205,9 @@ class SourceManager(
         return null
     }
 
-    private fun normalize(value: String): String =
-        value.lowercase().replace(Regex("[^a-z0-9]+"), " ").trim()
+    private fun normalize(value: String): String = normalizeTitle(value)
 }
+
+/** Lowercase, strip punctuation — used to match the same recording across providers. */
+internal fun normalizeTitle(value: String): String =
+    value.lowercase().replace(Regex("[^a-z0-9]+"), " ").trim()
