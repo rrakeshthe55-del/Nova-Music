@@ -4,10 +4,7 @@ import android.content.Intent
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.Player
-import androidx.media3.common.audio.AudioProcessor
 import androidx.media3.exoplayer.ExoPlayer
-import androidx.media3.exoplayer.audio.DefaultAudioSink
-import androidx.media3.exoplayer.audio.SilenceSkippingAudioProcessor
 import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaSessionService
 import com.dhun.music.data.local.SettingsStore
@@ -26,7 +23,6 @@ class PlaybackService : MediaSessionService() {
 
     private var mediaSession: MediaSession? = null
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
-    private var silenceProcessor: SilenceSkippingAudioProcessor? = null
 
     override fun onCreate() {
         super.onCreate()
@@ -36,15 +32,7 @@ class PlaybackService : MediaSessionService() {
             .setUsage(C.USAGE_MEDIA)
             .build()
 
-        // Skip silence: Media3's own audio processor, toggled from Settings.
-        val silence = SilenceSkippingAudioProcessor()
-        silenceProcessor = silence
-        val audioSink = DefaultAudioSink.Builder(this)
-            .setAudioProcessors(arrayOf<AudioProcessor>(silence))
-            .build()
-
         val player = ExoPlayer.Builder(this)
-            .setAudioSink(audioSink)
             .setAudioAttributes(audioAttributes, true)
             .setHandleAudioBecomingNoisy(true)
             .build()
@@ -55,9 +43,10 @@ class PlaybackService : MediaSessionService() {
             }
         })
 
+        // Skip silence is an ExoPlayer feature; the toggle in Settings drives it.
         serviceScope.launch {
             SettingsStore(applicationContext).skipSilence.collectLatest { enabled ->
-                silence.setEnabled(enabled)
+                runCatching { player.skipSilenceEnabled = enabled }
             }
         }
 
@@ -75,7 +64,6 @@ class PlaybackService : MediaSessionService() {
 
     override fun onDestroy() {
         serviceScope.cancel()
-        silenceProcessor = null
         AudioEffectsHolder.release()
         mediaSession?.run {
             player.release()
