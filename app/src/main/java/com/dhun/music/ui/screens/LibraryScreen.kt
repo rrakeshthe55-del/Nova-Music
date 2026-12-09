@@ -310,7 +310,7 @@ fun LibraryScreen(
                     } else {
                         items(library.playlists, key = { it.id }) { playlist ->
                             MediaRow(
-                                imageUrl = "",
+                                imageUrl = playlist.tracks.firstOrNull()?.imageUrl.orEmpty(),
                                 title = playlist.name,
                                 subtitle = "${playlist.tracks.size} tracks",
                                 icon = Icons.Rounded.PlaylistPlay,
@@ -496,7 +496,7 @@ private fun MediaRow(
             .padding(horizontal = 20.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        if (icon != null) {
+        if (icon != null && imageUrl.isBlank()) {
             Box(
                 modifier = Modifier
                     .size(56.dp)
