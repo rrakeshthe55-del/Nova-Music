@@ -22,6 +22,36 @@ data class RecentPlayEntity(
     val playedAt: Long
 )
 
+@Entity(tableName = "play_counts")
+data class PlayCountEntity(
+    @PrimaryKey val trackId: String,
+    val title: String,
+    val artist: String,
+    val album: String,
+    val imageUrl: String,
+    val streamUrl: String,
+    val durationSec: Int,
+    val provider: String,
+    val count: Int,
+    val lastPlayedAt: Long
+)
+
+@Dao
+interface PlayCountDao {
+
+    @Query("SELECT * FROM play_counts ORDER BY count DESC, lastPlayedAt DESC LIMIT :limit")
+    suspend fun mostPlayed(limit: Int): List<PlayCountEntity>
+
+    @Query("SELECT * FROM play_counts WHERE trackId = :trackId LIMIT 1")
+    suspend fun find(trackId: String): PlayCountEntity?
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsert(entity: PlayCountEntity)
+
+    @Query("DELETE FROM play_counts")
+    suspend fun clear()
+}
+
 @Dao
 interface RecentPlayDao {
 
@@ -38,7 +68,12 @@ interface RecentPlayDao {
     suspend fun clear()
 }
 
-@Database(entities = [RecentPlayEntity::class], version = 1, exportSchema = false)
+@Database(
+    entities = [RecentPlayEntity::class, PlayCountEntity::class],
+    version = 2,
+    exportSchema = false
+)
 abstract class NovaDatabase : RoomDatabase() {
     abstract fun recentPlayDao(): RecentPlayDao
+    abstract fun playCountDao(): PlayCountDao
 }

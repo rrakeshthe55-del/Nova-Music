@@ -22,6 +22,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.Folder
@@ -88,12 +89,29 @@ fun LibraryScreen(
     }
     val local by browser.state.collectAsStateWithLifecycle()
     val recent by browser.recent.collectAsStateWithLifecycle()
+    val mostPlayed by browser.mostPlayed.collectAsStateWithLifecycle()
 
     val likedIds = library.liked.map { it.id }.toSet()
     var tab by remember { mutableStateOf(LibraryTab.SONGS) }
     var showCreate by remember { mutableStateOf(false) }
     var newName by remember { mutableStateOf("") }
     var openFolder by remember { mutableStateOf<FolderSummary?>(null) }
+
+    val smartLists = buildList {
+        if (recent.isNotEmpty()) add(Triple("Recently played", "${recent.size} tracks", recent))
+        if (mostPlayed.isNotEmpty()) add(Triple("Most played", "${mostPlayed.size} tracks", mostPlayed))
+        val recentlyAdded = local.tracks
+            .filter { it.addedAt != null }
+            .sortedByDescending { it.addedAt }
+            .take(40)
+        if (recentlyAdded.isNotEmpty()) {
+            add(Triple("Recently added", "${recentlyAdded.size} tracks", recentlyAdded))
+        }
+        val longTracks = local.tracks.filter { it.durationSec >= 360 }
+        if (longTracks.isNotEmpty()) {
+            add(Triple("Long tracks (6 min+)", "${longTracks.size} tracks", longTracks))
+        }
+    }
 
     Column(modifier = modifier.fillMaxSize()) {
         Row(
@@ -246,6 +264,35 @@ fun LibraryScreen(
 
             LibraryTab.PLAYLISTS -> {
                 LazyColumn(contentPadding = PaddingValues(bottom = 20.dp)) {
+                    if (smartLists.isNotEmpty()) {
+                        item {
+                            Text(
+                                text = "Smart playlists",
+                                style = MaterialTheme.typography.titleMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(start = 20.dp, top = 8.dp, bottom = 4.dp)
+                            )
+                        }
+                        items(smartLists) { entry ->
+                            MediaRow(
+                                imageUrl = "",
+                                title = entry.first,
+                                subtitle = entry.second,
+                                icon = Icons.Rounded.AutoAwesome,
+                                onClick = {
+                                    if (entry.third.isNotEmpty()) player.playList(entry.third, 0)
+                                }
+                            )
+                        }
+                        item {
+                            Text(
+                                text = "Your playlists",
+                                style = MaterialTheme.typography.titleMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(start = 20.dp, top = 12.dp, bottom = 4.dp)
+                            )
+                        }
+                    }
                     item {
                         MediaRow(
                             imageUrl = "",

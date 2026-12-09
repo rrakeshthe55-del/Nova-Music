@@ -1,6 +1,7 @@
 package com.dhun.music
 
 import android.app.Application
+import com.dhun.music.data.backup.BackupManager
 import com.dhun.music.data.local.AccountRepository
 import androidx.room.Room
 import com.dhun.music.data.local.DownloadRepository
@@ -60,6 +61,7 @@ class Graph(application: Application) {
         }
 
     val account = AccountRepository(application, library, syncBackend, scope)
+    val backup = BackupManager(library, settings)
 
     private val database: NovaDatabase = Room.databaseBuilder(
         application,
@@ -67,7 +69,7 @@ class Graph(application: Application) {
         "nova.db"
     ).fallbackToDestructiveMigration().build()
 
-    val history = HistoryRepository(database.recentPlayDao(), scope)
+    val history = HistoryRepository(database.recentPlayDao(), database.playCountDao(), scope)
 
     val diagnostics = Diagnostics()
     val sourcePreferences = SourcePreferences(application)

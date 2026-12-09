@@ -49,6 +49,7 @@ fun SettingsScreen(
     onOpenEqualizer: () -> Unit,
     onOpenSources: () -> Unit,
     onOpenDeveloper: () -> Unit,
+    onOpenBackup: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val state by vm.state.collectAsStateWithLifecycle()
@@ -192,6 +193,8 @@ fun SettingsScreen(
             SettingsLink(title = "Music sources", subtitle = "Enable, order aur test karein", onClick = onOpenSources)
             Spacer(Modifier.height(8.dp))
             SettingsLink(title = "Developer diagnostics", subtitle = "Provider calls, timings, errors", onClick = onOpenDeveloper)
+            Spacer(Modifier.height(8.dp))
+            SettingsLink(title = "Backup & restore", subtitle = "Liked songs, playlists, settings", onClick = onOpenBackup)
 
             Spacer(Modifier.height(20.dp))
             Row(

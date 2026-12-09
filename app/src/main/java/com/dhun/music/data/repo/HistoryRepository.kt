@@ -1,5 +1,7 @@
 package com.dhun.music.data.repo
 
+import com.dhun.music.data.local.PlayCountDao
+import com.dhun.music.data.local.PlayCountEntity
 import com.dhun.music.data.local.RecentPlayDao
 import com.dhun.music.data.local.RecentPlayEntity
 import com.dhun.music.data.model.Track
@@ -14,14 +16,35 @@ import kotlinx.coroutines.withContext
 /** Recently played, stored in Room. */
 class HistoryRepository(
     private val dao: RecentPlayDao,
+    private val playCountDao: PlayCountDao,
     private val scope: CoroutineScope
 ) {
 
     private val _recent = MutableStateFlow<List<Track>>(emptyList())
     val recent: StateFlow<List<Track>> = _recent.asStateFlow()
 
+    private val _mostPlayed = MutableStateFlow<List<Track>>(emptyList())
+    val mostPlayed: StateFlow<List<Track>> = _mostPlayed.asStateFlow()
+
     init {
         scope.launch { refresh() }
+        scope.launch { refreshMostPlayed() }
+    }
+
+    private suspend fun refreshMostPlayed() {
+        val rows = withContext(Dispatchers.IO) { runCatching { playCountDao.mostPlayed(40) }.getOrDefault(emptyList()) }
+        _mostPlayed.value = rows.map { entity ->
+            Track(
+                id = entity.trackId,
+                title = entity.title,
+                artist = entity.artist,
+                album = entity.album,
+                durationSec = entity.durationSec,
+                imageUrl = entity.imageUrl,
+                streamUrl = entity.streamUrl,
+                provider = entity.provider
+            )
+        }
     }
 
     private suspend fun refresh() {
@@ -49,6 +72,30 @@ class HistoryRepository(
                 }
             }
             refresh()
+            incrementCount(track)
+            refreshMostPlayed()
+        }
+    }
+
+    private suspend fun incrementCount(track: Track) {
+        withContext(Dispatchers.IO) {
+            runCatching {
+                val existing = playCountDao.find(track.id)
+                playCountDao.upsert(
+                    PlayCountEntity(
+                        trackId = track.id,
+                        title = track.title,
+                        artist = track.artist,
+                        album = track.album,
+                        imageUrl = track.imageUrl,
+                        streamUrl = track.streamUrl,
+                        durationSec = track.durationSec,
+                        provider = track.provider,
+                        count = (existing?.count ?: 0) + 1,
+                        lastPlayedAt = System.currentTimeMillis()
+                    )
+                )
+            }
         }
     }
 

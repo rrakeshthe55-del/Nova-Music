@@ -43,7 +43,8 @@ class LocalMusicSource(private val context: Context) : MusicSource {
             MediaStore.Audio.Media.ARTIST,
             MediaStore.Audio.Media.ALBUM,
             MediaStore.Audio.Media.ALBUM_ID,
-            MediaStore.Audio.Media.DURATION
+            MediaStore.Audio.Media.DURATION,
+            MediaStore.Audio.Media.DATE_ADDED
         )
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             columns += MediaStore.Audio.Media.RELATIVE_PATH
@@ -71,6 +72,7 @@ class LocalMusicSource(private val context: Context) : MusicSource {
             val albumColumn = it.getColumnIndexOrThrow(MediaStore.Audio.Media.ALBUM)
             val albumIdColumn = it.getColumnIndexOrThrow(MediaStore.Audio.Media.ALBUM_ID)
             val durationColumn = it.getColumnIndexOrThrow(MediaStore.Audio.Media.DURATION)
+            val addedColumn = it.getColumnIndex(MediaStore.Audio.Media.DATE_ADDED)
             val folderColumn = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                 it.getColumnIndex(MediaStore.Audio.Media.RELATIVE_PATH)
             } else {
@@ -97,7 +99,8 @@ class LocalMusicSource(private val context: Context) : MusicSource {
                     streamUrl = ContentUris.withAppendedId(collection, id).toString(),
                     provider = info.name,
                     albumId = albumId.toString(),
-                    folder = folder
+                    folder = folder,
+                    addedAt = if (addedColumn >= 0) it.getLong(addedColumn) * 1000L else null
                 )
             }
         }

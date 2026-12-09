@@ -35,6 +35,8 @@ class LibraryBrowserViewModel(
 
     val recent: StateFlow<List<Track>> = history.recent
 
+    val mostPlayed: StateFlow<List<Track>> = history.mostPlayed
+
     init {
         load()
     }
