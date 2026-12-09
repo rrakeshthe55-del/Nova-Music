@@ -37,7 +37,13 @@ data class HomeRow(val title: String, val tracks: List<Track>)
 
 data class AlbumSummary(val id: String, val name: String, val imageUrl: String, val trackCount: Int)
 
-data class LyricsLine(val timeMs: Long, val text: String)
+data class LyricsWord(val timeMs: Long, val text: String)
+
+data class LyricsLine(
+    val timeMs: Long,
+    val text: String,
+    val words: List<LyricsWord> = emptyList()
+)
 
 sealed interface Lyrics {
     data class Synced(val lines: List<LyricsLine>) : Lyrics

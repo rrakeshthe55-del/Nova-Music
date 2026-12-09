@@ -89,7 +89,13 @@ fun DhunRoot() {
     val searchVm = rememberVm<SearchViewModel> { SearchViewModel(it.graph.sources, it.graph.settings) }
     val libraryVm = rememberVm<LibraryViewModel> { LibraryViewModel(it.graph.library) }
     val playerVm = rememberVm<PlayerViewModel> {
-        PlayerViewModel(it.graph.player, it.graph.music, it.graph.downloads, it.graph.history)
+        PlayerViewModel(
+            it.graph.player,
+            it.graph.music,
+            it.graph.downloads,
+            it.graph.history,
+            it.graph.settings
+        )
     }
     val settingsVm = rememberVm<SettingsViewModel> { SettingsViewModel(it.graph.settings, it.graph.music) }
 

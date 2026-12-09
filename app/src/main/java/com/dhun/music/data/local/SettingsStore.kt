@@ -30,6 +30,7 @@ class SettingsStore(private val context: Context) {
     private val bufferKey = stringPreferencesKey("buffer_size")
     private val retryKey = androidx.datastore.preferences.core.intPreferencesKey("retry_limit")
     private val timeoutKey = androidx.datastore.preferences.core.intPreferencesKey("network_timeout")
+    private val lyricsOffsetKey = androidx.datastore.preferences.core.intPreferencesKey("lyrics_offset_ms")
 
     val clientId: Flow<String> = context.settingsDataStore.data.map { it[clientIdKey].orEmpty() }
 
@@ -59,6 +60,8 @@ class SettingsStore(private val context: Context) {
 
     val networkTimeoutSec: Flow<Int> = context.settingsDataStore.data.map { it[timeoutKey] ?: 20 }
 
+    val lyricsOffsetMs: Flow<Int> = context.settingsDataStore.data.map { it[lyricsOffsetKey] ?: 0 }
+
     val recentSearches: Flow<List<String>> = context.settingsDataStore.data.map { prefs ->
         val raw = prefs[recentKey] ?: return@map emptyList()
         runCatching {
@@ -83,6 +86,10 @@ class SettingsStore(private val context: Context) {
 
     suspend fun setMobileQuality(quality: String) {
         context.settingsDataStore.edit { it[mobileQualityKey] = quality }
+    }
+
+    suspend fun setLyricsOffset(ms: Int) {
+        context.settingsDataStore.edit { it[lyricsOffsetKey] = ms.coerceIn(-10000, 10000) }
     }
 
     suspend fun setRetryLimit(limit: Int) {

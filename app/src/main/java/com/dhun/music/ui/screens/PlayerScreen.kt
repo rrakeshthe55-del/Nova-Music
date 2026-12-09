@@ -80,7 +80,11 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -123,6 +127,7 @@ fun PlayerScreen(
     val similar by player.similar.collectAsStateWithLifecycle()
     val downloadEntries by player.downloadEntries.collectAsStateWithLifecycle()
     val fallbackOffer by player.fallbackOffer.collectAsStateWithLifecycle()
+    val lyricsOffset by player.lyricsOffsetMs.collectAsStateWithLifecycle()
     val downloadProgress by player.downloadProgress.collectAsStateWithLifecycle()
 
     val track = state.currentTrack
@@ -359,7 +364,15 @@ fun PlayerScreen(
             onDismissRequest = { showLyrics = false },
             containerColor = MaterialTheme.colorScheme.surface
         ) {
-            LyricsSheet(lyrics = lyrics, positionMs = state.positionMs)
+            LyricsSheet(
+                lyrics = lyrics,
+                positionMs = state.positionMs,
+                offsetMs = lyricsOffset,
+                onOffsetChange = { player.setLyricsOffset(it) },
+                onSeek = { lineTime ->
+                    player.seekTo((lineTime + lyricsOffset).coerceAtLeast(0L))
+                }
+            )
         }
     }
 
@@ -1424,32 +1437,67 @@ private fun SleepSheet(
 }
 
 @Composable
-private fun LyricsSheet(lyrics: Lyrics?, positionMs: Long) {
+private fun LyricsSheet(
+    lyrics: Lyrics?,
+    positionMs: Long,
+    offsetMs: Int,
+    onOffsetChange: (Int) -> Unit,
+    onSeek: (Long) -> Unit
+) {
+    val effectivePosition = (positionMs - offsetMs).coerceAtLeast(0L)
+    val primary = MaterialTheme.colorScheme.primary
+    val muted = MaterialTheme.colorScheme.onSurfaceVariant
+    val strong = MaterialTheme.colorScheme.onSurface
+
     Column(Modifier.padding(horizontal = 20.dp, vertical = 8.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                text = "Lyrics",
+                style = MaterialTheme.typography.headlineSmall,
+                color = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.weight(1f)
+            )
+            Text(
+                text = if (offsetMs == 0) "offset 0.0s" else "offset ${"%.1f".format(offsetMs / 1000f)}s",
+                style = MaterialTheme.typography.labelSmall,
+                color = if (offsetMs == 0) muted else primary
+            )
+        }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            TextButton(onClick = { onOffsetChange(offsetMs - 500) }) {
+                Text(text = "-0.5s", color = primary)
+            }
+            TextButton(onClick = { onOffsetChange(offsetMs + 500) }) {
+                Text(text = "+0.5s", color = primary)
+            }
+            TextButton(onClick = { onOffsetChange(0) }) {
+                Text(text = "Reset", color = muted)
+            }
+        }
         Text(
-            text = "Lyrics",
-            style = MaterialTheme.typography.headlineSmall,
-            color = MaterialTheme.colorScheme.onSurface
+            text = "Kisi bhi line par tap karein to wahan se playback shuru hogi.",
+            style = MaterialTheme.typography.labelSmall,
+            color = muted
         )
-        Spacer(Modifier.height(12.dp))
+        Spacer(Modifier.height(10.dp))
 
         when (lyrics) {
             null -> Text(
                 text = "Lyrics load ho rahe hain…",
                 style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                color = muted
             )
 
             Lyrics.Instrumental -> Text(
                 text = "Ye instrumental track hai, lyrics nahi hain.",
                 style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                color = muted
             )
 
             Lyrics.NotFound -> Text(
                 text = "Is track ke lyrics LRCLIB par nahi mile.",
                 style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                color = muted
             )
 
             is Lyrics.Plain -> Text(
@@ -1459,7 +1507,7 @@ private fun LyricsSheet(lyrics: Lyrics?, positionMs: Long) {
             )
 
             is Lyrics.Synced -> {
-                val activeIndex = lyrics.lines.indexOfLast { it.timeMs <= positionMs }
+                val activeIndex = lyrics.lines.indexOfLast { it.timeMs <= effectivePosition }
                 val listState = rememberLazyListState()
                 LaunchedEffect(activeIndex) {
                     if (activeIndex >= 0) listState.animateScrollToItem(activeIndex)
@@ -1468,20 +1516,46 @@ private fun LyricsSheet(lyrics: Lyrics?, positionMs: Long) {
                     state = listState,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(360.dp)
+                        .height(380.dp)
                 ) {
                     items(lyrics.lines) { line ->
                         val isActive = line == lyrics.lines.getOrNull(activeIndex)
-                        Text(
-                            text = line.text,
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = if (isActive) FontWeight.Bold else FontWeight.Normal,
-                            color = if (isActive) {
-                                MaterialTheme.colorScheme.primary
+                        val styled = buildAnnotatedString {
+                            if (line.words.isEmpty()) {
+                                withStyle(
+                                    SpanStyle(
+                                        color = if (isActive) primary else muted,
+                                        fontWeight = if (isActive) FontWeight.Bold else FontWeight.Normal
+                                    )
+                                ) { append(line.text) }
                             } else {
-                                MaterialTheme.colorScheme.onSurfaceVariant
-                            },
-                            modifier = Modifier.padding(vertical = 7.dp)
+                                line.words.forEach { word ->
+                                    val reached = word.timeMs <= effectivePosition
+                                    withStyle(
+                                        SpanStyle(
+                                            color = when {
+                                                reached && isActive -> primary
+                                                reached -> strong
+                                                else -> muted
+                                            },
+                                            fontWeight = if (reached && isActive) {
+                                                FontWeight.Bold
+                                            } else {
+                                                FontWeight.Normal
+                                            }
+                                        )
+                                    ) { append(word.text) }
+                                }
+                            }
+                        }
+                        Text(
+                            text = styled,
+                            style = MaterialTheme.typography.titleMedium,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(10.dp))
+                                .clickable { onSeek(line.timeMs) }
+                                .padding(vertical = 7.dp, horizontal = 4.dp)
                         )
                     }
                 }

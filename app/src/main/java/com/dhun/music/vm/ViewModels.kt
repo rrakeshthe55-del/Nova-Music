@@ -173,8 +173,22 @@ class PlayerViewModel(
     private val player: PlayerConnection,
     private val music: MusicRepository,
     private val downloads: DownloadRepository,
-    private val history: HistoryRepository
+    private val history: HistoryRepository,
+    private val settings: SettingsStore
 ) : ViewModel() {
+
+    private val _lyricsOffsetMs = MutableStateFlow(0)
+    val lyricsOffsetMs: StateFlow<Int> = _lyricsOffsetMs.asStateFlow()
+
+    init {
+        viewModelScope.launch {
+            settings.lyricsOffsetMs.collect { offset -> _lyricsOffsetMs.value = offset }
+        }
+    }
+
+    fun setLyricsOffset(ms: Int) {
+        viewModelScope.launch { settings.setLyricsOffset(ms) }
+    }
 
     val state: StateFlow<PlayerUiState> = player.state
 
