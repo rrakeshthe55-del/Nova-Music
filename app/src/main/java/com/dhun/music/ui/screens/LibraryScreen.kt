@@ -1,6 +1,8 @@
 package com.dhun.music.ui.screens
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -13,18 +15,25 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.Favorite
+import androidx.compose.material.icons.rounded.Folder
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.PlaylistPlay
+import androidx.compose.material.icons.rounded.Shuffle
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -38,15 +47,34 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.dhun.music.data.model.Track
+import com.dhun.music.ui.components.Artwork
 import com.dhun.music.ui.components.EmptyState
-import com.dhun.music.ui.theme.NovaOrange
+import com.dhun.music.ui.components.PillButton
+import com.dhun.music.ui.components.TrackRow
+import com.dhun.music.ui.components.rememberVm
+import com.dhun.music.vm.FolderSummary
+import com.dhun.music.vm.LibraryBrowserViewModel
 import com.dhun.music.vm.LibraryViewModel
+import com.dhun.music.vm.PlayerViewModel
+
+private enum class LibraryTab(val label: String) {
+    SONGS("Songs"),
+    ALBUMS("Albums"),
+    ARTISTS("Artists"),
+    FOLDERS("Folders"),
+    PLAYLISTS("Playlists"),
+    FAVORITES("Favorites"),
+    RECENT("Recent")
+}
 
 @Composable
 fun LibraryScreen(
     lib: LibraryViewModel,
+    player: PlayerViewModel,
     onOpenLiked: () -> Unit,
     onOpenPlaylist: (String) -> Unit,
     onOpenDownloads: () -> Unit,
@@ -54,100 +82,243 @@ fun LibraryScreen(
     modifier: Modifier = Modifier
 ) {
     val library by lib.state.collectAsStateWithLifecycle()
+    val playerState by player.state.collectAsStateWithLifecycle()
+    val browser = rememberVm<LibraryBrowserViewModel> {
+        LibraryBrowserViewModel(it.graph.sources, it.graph.history)
+    }
+    val local by browser.state.collectAsStateWithLifecycle()
+    val recent by browser.recent.collectAsStateWithLifecycle()
+
+    val likedIds = library.liked.map { it.id }.toSet()
+    var tab by remember { mutableStateOf(LibraryTab.SONGS) }
     var showCreate by remember { mutableStateOf(false) }
     var newName by remember { mutableStateOf("") }
+    var openFolder by remember { mutableStateOf<FolderSummary?>(null) }
 
     Column(modifier = modifier.fillMaxSize()) {
-        Text(
-            text = "Library",
-            style = MaterialTheme.typography.displaySmall,
-            color = MaterialTheme.colorScheme.onBackground,
-            modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 10.dp, bottom = 12.dp)
-        )
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(start = 20.dp, end = 12.dp, top = 12.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(Modifier.weight(1f)) {
+                Text(
+                    text = "Library",
+                    style = MaterialTheme.typography.displaySmall,
+                    color = MaterialTheme.colorScheme.onBackground
+                )
+                Text(
+                    text = "${local.tracks.size} songs · ${local.albums.size} albums · ${local.artists.size} artists",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            IconButton(onClick = onOpenAccount) {
+                Icon(
+                    imageVector = Icons.Rounded.Person,
+                    contentDescription = "Account",
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            IconButton(onClick = onOpenDownloads) {
+                Icon(
+                    imageVector = Icons.Rounded.Download,
+                    contentDescription = "Downloads",
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
 
-        LazyColumn(contentPadding = PaddingValues(bottom = 20.dp)) {
-            item {
-                LibraryRow(
-                    icon = Icons.Rounded.Favorite,
-                    title = "Liked songs",
-                    subtitle = "${library.liked.size} tracks",
-                    onClick = onOpenLiked
+        LazyRow(
+            contentPadding = PaddingValues(horizontal = 20.dp, vertical = 10.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            items(LibraryTab.entries.toList()) { entry ->
+                TabChip(
+                    label = entry.label,
+                    selected = tab == entry,
+                    onClick = { tab = entry }
                 )
             }
-            item {
-                LibraryRow(
-                    icon = Icons.Rounded.Download,
-                    title = "Downloads",
-                    subtitle = "Bina internet sunne ke liye",
-                    onClick = onOpenDownloads
-                )
-            }
-            item {
-                LibraryRow(
-                    icon = Icons.Rounded.Person,
-                    title = "Account & sync",
-                    subtitle = "Profile aur cloud backup",
-                    onClick = onOpenAccount
-                )
-            }
-            item {
-                LibraryRow(
-                    icon = Icons.Rounded.Add,
-                    title = "New playlist",
-                    subtitle = "Apne mood ke hisaab se",
-                    onClick = { showCreate = true }
-                )
-            }
+        }
 
-            if (library.playlists.isEmpty()) {
-                item {
+        when (tab) {
+            LibraryTab.SONGS -> {
+                if (local.loading) {
+                    LoadingBox()
+                } else if (local.tracks.isEmpty()) {
                     EmptyState(
-                        title = "Playlist banayein",
-                        subtitle = "Songs ko apne mood ke hisaab se organize karein."
+                        title = "Koi local song nahi",
+                        subtitle = local.error ?: "Audio permission allow karein."
                     )
-                }
-            } else {
-                item {
-                    Text(
-                        text = "Playlists",
-                        style = MaterialTheme.typography.headlineSmall,
-                        color = MaterialTheme.colorScheme.onBackground,
-                        modifier = Modifier.padding(start = 20.dp, top = 18.dp, bottom = 6.dp)
-                    )
-                }
-                items(library.playlists, key = { it.id }) { playlist ->
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable { onOpenPlaylist(playlist.id) }
-                            .padding(horizontal = 20.dp, vertical = 8.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Surface(
-                            color = MaterialTheme.colorScheme.surface,
-                            shape = RoundedCornerShape(16.dp),
-                            modifier = Modifier.size(56.dp)
-                        ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                Icon(
-                                    imageVector = Icons.Rounded.PlaylistPlay,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.onSurfaceVariant
+                } else {
+                    LazyColumn(contentPadding = PaddingValues(bottom = 20.dp)) {
+                        item {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 20.dp, vertical = 6.dp),
+                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                PillButton(
+                                    text = "Shuffle all",
+                                    onClick = {
+                                        player.setShuffle(true)
+                                        player.playList(local.tracks, 0)
+                                    }
+                                )
+                                PillButton(
+                                    text = "Play all",
+                                    filled = false,
+                                    onClick = {
+                                        player.setShuffle(false)
+                                        player.playList(local.tracks, 0)
+                                    }
                                 )
                             }
                         }
-                        Spacer(Modifier.width(14.dp))
-                        Column(Modifier.weight(1f)) {
-                            Text(
-                                text = playlist.name,
-                                style = MaterialTheme.typography.titleMedium,
-                                color = MaterialTheme.colorScheme.onBackground,
-                                fontWeight = FontWeight.SemiBold
+                        itemsIndexed(local.tracks, key = { _, track -> track.id }) { index, track ->
+                            TrackRow(
+                                track = track,
+                                isPlayingNow = playerState.currentTrack?.id == track.id,
+                                isLiked = likedIds.contains(track.id),
+                                onClick = { player.playList(local.tracks, index) },
+                                onLike = { lib.toggleLike(track) }
                             )
-                            Text(
-                                text = "${playlist.tracks.size} tracks",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                        }
+                    }
+                }
+            }
+
+            LibraryTab.ALBUMS -> {
+                if (local.albums.isEmpty()) {
+                    EmptyState(title = "Koi album nahi", subtitle = "Device par gaane hone par albums yahan aayenge.")
+                } else {
+                    LazyColumn(contentPadding = PaddingValues(bottom = 20.dp)) {
+                        items(local.albums, key = { it.id }) { album ->
+                            val albumTracks = local.tracks.filter { it.albumId == album.id }
+                            MediaRow(
+                                imageUrl = album.imageUrl,
+                                title = album.name,
+                                subtitle = "${album.trackCount} tracks",
+                                onClick = { if (albumTracks.isNotEmpty()) player.playList(albumTracks, 0) }
+                            )
+                        }
+                    }
+                }
+            }
+
+            LibraryTab.ARTISTS -> {
+                if (local.artists.isEmpty()) {
+                    EmptyState(title = "Koi artist nahi", subtitle = "Device par gaane hone par artists yahan aayenge.")
+                } else {
+                    LazyColumn(contentPadding = PaddingValues(bottom = 20.dp)) {
+                        items(local.artists, key = { it.name }) { artist ->
+                            val artistTracks = local.tracks.filter { it.artist == artist.name }
+                            MediaRow(
+                                imageUrl = artist.imageUrl,
+                                title = artist.name,
+                                subtitle = "${artist.trackCount} tracks",
+                                circular = true,
+                                onClick = { if (artistTracks.isNotEmpty()) player.playList(artistTracks, 0) }
+                            )
+                        }
+                    }
+                }
+            }
+
+            LibraryTab.FOLDERS -> {
+                if (local.folders.isEmpty()) {
+                    EmptyState(title = "Koi folder nahi", subtitle = "Audio files folder-wise yahan dikhengi.")
+                } else {
+                    LazyColumn(contentPadding = PaddingValues(bottom = 20.dp)) {
+                        items(local.folders, key = { it.path }) { folder ->
+                            MediaRow(
+                                imageUrl = "",
+                                title = folder.name,
+                                subtitle = "${folder.tracks.size} tracks",
+                                icon = Icons.Rounded.Folder,
+                                onClick = { openFolder = folder }
+                            )
+                        }
+                    }
+                }
+            }
+
+            LibraryTab.PLAYLISTS -> {
+                LazyColumn(contentPadding = PaddingValues(bottom = 20.dp)) {
+                    item {
+                        MediaRow(
+                            imageUrl = "",
+                            title = "New playlist",
+                            subtitle = "Apne mood ke hisaab se",
+                            icon = Icons.Rounded.Add,
+                            onClick = { showCreate = true }
+                        )
+                    }
+                    if (library.playlists.isEmpty()) {
+                        item {
+                            EmptyState(
+                                title = "Playlist banayein",
+                                subtitle = "Songs ko apne mood ke hisaab se organize karein."
+                            )
+                        }
+                    } else {
+                        items(library.playlists, key = { it.id }) { playlist ->
+                            MediaRow(
+                                imageUrl = "",
+                                title = playlist.name,
+                                subtitle = "${playlist.tracks.size} tracks",
+                                icon = Icons.Rounded.PlaylistPlay,
+                                onClick = { onOpenPlaylist(playlist.id) }
+                            )
+                        }
+                    }
+                }
+            }
+
+            LibraryTab.FAVORITES -> {
+                if (library.liked.isEmpty()) {
+                    EmptyState(
+                        title = "Abhi koi liked song nahi",
+                        subtitle = "Kisi bhi track ke heart icon par tap karein."
+                    )
+                } else {
+                    LazyColumn(contentPadding = PaddingValues(bottom = 20.dp)) {
+                        item {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 20.dp, vertical = 6.dp)
+                            ) {
+                                PillButton(text = "Play all", onClick = { player.playList(library.liked, 0) })
+                            }
+                        }
+                        itemsIndexed(library.liked, key = { _, track -> track.id }) { index, track ->
+                            TrackRow(
+                                track = track,
+                                isPlayingNow = playerState.currentTrack?.id == track.id,
+                                isLiked = likedIds.contains(track.id),
+                                onClick = { player.playList(library.liked, index) },
+                                onLike = { lib.toggleLike(track) }
+                            )
+                        }
+                    }
+                }
+            }
+
+            LibraryTab.RECENT -> {
+                if (recent.isEmpty()) {
+                    EmptyState(
+                        title = "Abhi kuch play nahi kiya",
+                        subtitle = "Jo gaana bajayenge wo yahan history mein aayega."
+                    )
+                } else {
+                    LazyColumn(contentPadding = PaddingValues(bottom = 20.dp)) {
+                        itemsIndexed(recent, key = { _, track -> track.id }) { index, track ->
+                            TrackRow(
+                                track = track,
+                                isPlayingNow = playerState.currentTrack?.id == track.id,
+                                isLiked = likedIds.contains(track.id),
+                                onClick = { player.playList(recent, index) },
+                                onLike = { lib.toggleLike(track) }
                             )
                         }
                     }
@@ -176,7 +347,7 @@ fun LibraryScreen(
                         showCreate = false
                         onOpenPlaylist(id)
                     }
-                }) { Text("Create", color = NovaOrange) }
+                }) { Text("Create", color = MaterialTheme.colorScheme.primary) }
             },
             dismissButton = {
                 TextButton(onClick = { showCreate = false }) {
@@ -186,43 +357,125 @@ fun LibraryScreen(
             containerColor = MaterialTheme.colorScheme.surface
         )
     }
+
+    val folder = openFolder
+    if (folder != null) {
+        ModalBottomSheet(
+            onDismissRequest = { openFolder = null },
+            containerColor = MaterialTheme.colorScheme.surface
+        ) {
+            Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text(
+                            text = folder.name,
+                            style = MaterialTheme.typography.headlineSmall,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                        Text(
+                            text = folder.path,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                    PillButton(
+                        text = "Play",
+                        onClick = {
+                            player.playList(folder.tracks, 0)
+                            openFolder = null
+                        }
+                    )
+                }
+                Spacer(Modifier.height(8.dp))
+                LazyColumn(modifier = Modifier.fillMaxWidth()) {
+                    itemsIndexed(folder.tracks, key = { _, track -> track.id }) { index, track ->
+                        TrackRow(
+                            track = track,
+                            isPlayingNow = playerState.currentTrack?.id == track.id,
+                            isLiked = likedIds.contains(track.id),
+                            onClick = {
+                                player.playList(folder.tracks, index)
+                                openFolder = null
+                            },
+                            onLike = { lib.toggleLike(track) }
+                        )
+                    }
+                }
+            }
+        }
+    }
 }
 
 @Composable
-private fun LibraryRow(
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
+private fun TabChip(label: String, selected: Boolean, onClick: () -> Unit) {
+    Surface(
+        color = if (selected) {
+            MaterialTheme.colorScheme.primary
+        } else {
+            MaterialTheme.colorScheme.surface
+        },
+        shape = CircleShape,
+        modifier = Modifier
+            .clip(CircleShape)
+            .clickable(onClick = onClick)
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.bodyMedium,
+            fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
+            color = if (selected) {
+                MaterialTheme.colorScheme.onPrimary
+            } else {
+                MaterialTheme.colorScheme.onSurfaceVariant
+            },
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
+        )
+    }
+}
+
+@Composable
+private fun MediaRow(
+    imageUrl: String,
     title: String,
     subtitle: String,
-    onClick: () -> Unit
+    onClick: () -> Unit,
+    circular: Boolean = false,
+    icon: androidx.compose.ui.graphics.vector.ImageVector? = null
 ) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 12.dp, vertical = 4.dp)
-            .clip(RoundedCornerShape(20.dp))
             .clickable(onClick = onClick)
-            .padding(horizontal = 8.dp, vertical = 8.dp),
+            .padding(horizontal = 20.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Surface(
-            color = MaterialTheme.colorScheme.surface,
-            shape = CircleShape,
-            modifier = Modifier.size(54.dp)
-        ) {
-            Box(contentAlignment = Alignment.Center) {
+        if (icon != null) {
+            Box(
+                modifier = Modifier
+                    .size(56.dp)
+                    .clip(CircleShape)
+                    .background(MaterialTheme.colorScheme.surface),
+                contentAlignment = Alignment.Center
+            ) {
                 Icon(
                     imageVector = icon,
                     contentDescription = null,
-                    tint = NovaOrange
+                    tint = MaterialTheme.colorScheme.primary
                 )
             }
+        } else {
+            Artwork(url = imageUrl, size = 56.dp, corner = if (circular) 28.dp else 14.dp)
         }
         Spacer(Modifier.width(14.dp))
         Column(Modifier.weight(1f)) {
             Text(
                 text = title,
                 style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.onBackground
+                color = MaterialTheme.colorScheme.onBackground,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
             )
             Text(
                 text = subtitle,
@@ -230,5 +483,12 @@ private fun LibraryRow(
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
+    }
+}
+
+@Composable
+private fun LoadingBox() {
+    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
     }
 }

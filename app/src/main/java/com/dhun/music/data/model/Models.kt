@@ -14,7 +14,8 @@ data class Track(
     val tags: List<String> = emptyList(),
     val artistId: String? = null,
     val albumId: String? = null,
-    val provider: String = ""
+    val provider: String = "",
+    val folder: String? = null
 ) {
     val durationLabel: String get() = formatDuration(durationSec * 1000L)
 }

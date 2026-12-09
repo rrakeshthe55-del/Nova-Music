@@ -27,6 +27,12 @@ class SourceManager(sources: List<MusicSource>) {
 
     fun all(): List<SourceInfo> = sources.map { it.info }
 
+    /** Every audio file on the device (empty when the permission was denied). */
+    suspend fun allLocalTracks(): List<Track> {
+        val local = sources.firstOrNull { it.info.id == "local" } as? LocalMusicSource ?: return emptyList()
+        return runCatching { local.allTracks() }.getOrDefault(emptyList())
+    }
+
     fun enabledSources(): List<MusicSource> =
         sources.filter { _enabledIds.value.contains(it.info.id) }
 

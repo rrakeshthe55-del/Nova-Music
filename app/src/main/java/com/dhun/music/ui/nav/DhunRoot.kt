@@ -174,6 +174,7 @@ fun DhunRoot() {
                 composable("library") {
                     LibraryScreen(
                         lib = libraryVm,
+                        player = playerVm,
                         onOpenLiked = { navController.navigate("playlist/$LIKED_PLAYLIST_ID") },
                         onOpenPlaylist = { id -> navController.navigate("playlist/$id") },
                         onOpenDownloads = { navController.switchTab("downloads") },
