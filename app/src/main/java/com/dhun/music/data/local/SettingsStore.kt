@@ -34,6 +34,7 @@ class SettingsStore(private val context: Context) {
     private val cleanupKey = androidx.datastore.preferences.core.intPreferencesKey("download_cleanup_days")
     private val translatorUrlKey = stringPreferencesKey("translator_url")
     private val translationTargetKey = stringPreferencesKey("translation_target")
+    private val downloadQualityKey = stringPreferencesKey("download_quality")
 
     val clientId: Flow<String> = context.settingsDataStore.data.map { it[clientIdKey].orEmpty() }
 
@@ -72,6 +73,9 @@ class SettingsStore(private val context: Context) {
     val translationTarget: Flow<String> =
         context.settingsDataStore.data.map { it[translationTargetKey] ?: "hi" }
 
+    val downloadQuality: Flow<String> =
+        context.settingsDataStore.data.map { it[downloadQualityKey] ?: "normal" }
+
     val recentSearches: Flow<List<String>> = context.settingsDataStore.data.map { prefs ->
         val raw = prefs[recentKey] ?: return@map emptyList()
         runCatching {
@@ -96,6 +100,10 @@ class SettingsStore(private val context: Context) {
 
     suspend fun setMobileQuality(quality: String) {
         context.settingsDataStore.edit { it[mobileQualityKey] = quality }
+    }
+
+    suspend fun setDownloadQuality(quality: String) {
+        context.settingsDataStore.edit { it[downloadQualityKey] = quality }
     }
 
     suspend fun setTranslatorUrl(url: String) {

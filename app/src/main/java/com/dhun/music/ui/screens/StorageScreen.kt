@@ -20,6 +20,8 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -37,6 +39,21 @@ fun StorageScreen(
     modifier: Modifier = Modifier
 ) {
     val vm = rememberVm<StorageViewModel>()
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val folderLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocumentTree()
+    ) { uri ->
+        if (uri != null) {
+            runCatching {
+                context.contentResolver.takePersistableUriPermission(
+                    uri,
+                    android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION or
+                        android.content.Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+                )
+            }
+            vm.copyDownloadsTo(uri)
+        }
+    }
     val state by vm.state.collectAsStateWithLifecycle()
     val usage = state.usage
 
@@ -115,6 +132,12 @@ fun StorageScreen(
 
         Column(Modifier.padding(horizontal = 20.dp, vertical = 10.dp)) {
             PillButton(text = "Clear cache", onClick = vm::clearCache)
+            Spacer(Modifier.height(10.dp))
+            PillButton(
+                text = "Copy downloads to folder",
+                filled = false,
+                onClick = { folderLauncher.launch(null) }
+            )
             Spacer(Modifier.height(8.dp))
             Text(
                 text = "Clear cache se sirf image/HTTP/app cache hat-ti hai — downloaded gaane aur " +

@@ -1,6 +1,8 @@
 package com.dhun.music.data.local
 
 import android.content.Context
+import android.net.Uri
+import androidx.documentfile.provider.DocumentFile
 import coil.imageLoader
 import com.dhun.music.data.remote.Network
 import kotlinx.coroutines.Dispatchers
@@ -43,6 +45,30 @@ class StorageManager(
             appCacheBytes = appCache.coerceAtLeast(0L),
             databaseBytes = db
         )
+    }
+
+    /**
+     * Copies every downloaded file into the folder the user picked (SAF tree).
+     * Downloads themselves stay app-private, so playback never depends on the
+     * folder permission staying valid.
+     */
+    suspend fun copyDownloadsTo(treeUri: Uri): Int = withContext(Dispatchers.IO) {
+        val tree = DocumentFile.fromTreeUri(context, treeUri) ?: return@withContext 0
+        val folder = tree.findFile("Nova") ?: tree.createDirectory("Nova") ?: return@withContext 0
+        var copied = 0
+        downloads.entries.value.forEach { entry ->
+            val file = File(entry.path)
+            if (!file.exists()) return@forEach
+            runCatching {
+                folder.findFile(file.name)?.delete()
+                val doc = folder.createFile("audio/mpeg", file.name) ?: return@forEach
+                context.contentResolver.openOutputStream(doc.uri)?.use { output ->
+                    file.inputStream().use { input -> input.copyTo(output) }
+                }
+                copied++
+            }
+        }
+        copied
     }
 
     /** Cache only: downloaded audio is removed from the Downloads screen. */

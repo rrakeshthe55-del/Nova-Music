@@ -99,6 +99,7 @@ dependencies {
 
     implementation("io.coil-kt:coil-compose:2.7.0")
     implementation("androidx.palette:palette-ktx:1.0.0")
+    implementation("androidx.documentfile:documentfile:1.0.1")
     implementation("com.mpatric:mp3agic:0.9.1")
 
     implementation("com.squareup.retrofit2:retrofit:2.11.0")

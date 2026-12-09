@@ -287,7 +287,8 @@ data class SettingsUiState(
     val networkTimeoutSec: Int = 20,
     val downloadCleanupDays: Int = 0,
     val translatorUrl: String = "",
-    val translationTarget: String = "hi"
+    val translationTarget: String = "hi",
+    val downloadQuality: String = "normal"
 )
 
 @HiltViewModel
@@ -362,6 +363,11 @@ class SettingsViewModel @Inject constructor(
                 _state.value = _state.value.copy(translationTarget = lang)
             }
         }
+        viewModelScope.launch {
+            settings.downloadQuality.collect { quality ->
+                _state.value = _state.value.copy(downloadQuality = quality)
+            }
+        }
     }
 
     fun onClientIdChange(value: String) {
@@ -422,6 +428,10 @@ class SettingsViewModel @Inject constructor(
 
     fun setDownloadCleanupDays(days: Int) {
         viewModelScope.launch { settings.setDownloadCleanupDays(days) }
+    }
+
+    fun setDownloadQuality(quality: String) {
+        viewModelScope.launch { settings.setDownloadQuality(quality) }
     }
 
     fun setTranslatorUrl(url: String) {

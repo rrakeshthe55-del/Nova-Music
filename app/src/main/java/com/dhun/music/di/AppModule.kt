@@ -72,8 +72,9 @@ object AppModule {
     @Singleton
     fun downloadRepository(
         @ApplicationContext context: Context,
-        @ApplicationScope scope: CoroutineScope
-    ): DownloadRepository = DownloadRepository(context, scope)
+        @ApplicationScope scope: CoroutineScope,
+        settings: SettingsStore
+    ): DownloadRepository = DownloadRepository(context, scope, settings)
 
     @Provides
     @Singleton

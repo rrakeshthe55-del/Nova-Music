@@ -16,6 +16,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import okhttp3.Request
@@ -29,7 +30,11 @@ private val Context.downloadDataStore by preferencesDataStore(name = "dhun_downl
  * Offline downloads. Audio files are saved in app-private storage
  * (filesDir/audio) and played from there, so they work with no network.
  */
-class DownloadRepository(private val context: Context, private val scope: CoroutineScope) {
+class DownloadRepository(
+    private val context: Context,
+    private val scope: CoroutineScope,
+    private val settings: SettingsStore
+) {
 
     private val gson = Gson()
     private val key = stringPreferencesKey("downloads_json")
@@ -68,12 +73,16 @@ class DownloadRepository(private val context: Context, private val scope: Corout
         if (_progress.value.containsKey(track.id)) return
 
         scope.launch(Dispatchers.IO) {
+            val quality = DownloadQuality.from(
+                runCatching { settings.downloadQuality.first() }.getOrNull()
+            )
+            val downloadUrl = quality.applyToUrl(track.streamUrl)
             val target = File(audioDir, "${track.id}.mp3")
             val part = File(audioDir, "${track.id}.part")
             _progress.value = _progress.value + (track.id to 0f)
 
             val finished = runCatching {
-                val request = Request.Builder().url(track.streamUrl).build()
+                val request = Request.Builder().url(downloadUrl).build()
                 Network.http.newCall(request).execute().use { response ->
                     if (!response.isSuccessful) throw IllegalStateException("HTTP ${response.code}")
                     val body = response.body ?: throw IllegalStateException("Empty response body")

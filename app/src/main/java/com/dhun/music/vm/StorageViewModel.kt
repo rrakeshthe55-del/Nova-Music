@@ -1,5 +1,6 @@
 package com.dhun.music.vm
 
+import android.net.Uri
 import androidx.lifecycle.ViewModel
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
@@ -32,6 +33,23 @@ class StorageViewModel @Inject constructor(private val storage: StorageManager) 
             _state.value = _state.value.copy(loading = true)
             val usage = storage.usage()
             _state.value = StorageUiState(usage = usage, loading = false, message = _state.value.message)
+        }
+    }
+
+    fun copyDownloadsTo(uri: Uri) {
+        viewModelScope.launch {
+            _state.value = _state.value.copy(loading = true)
+            val copied = storage.copyDownloadsTo(uri)
+            val usage = storage.usage()
+            _state.value = StorageUiState(
+                usage = usage,
+                loading = false,
+                message = if (copied > 0) {
+                    "$copied files chune hue folder mein copy ho gayi."
+                } else {
+                    "Kuch copy nahi hua (downloads khaali hain ya folder permission nahi mili)."
+                }
+            )
         }
     }
 

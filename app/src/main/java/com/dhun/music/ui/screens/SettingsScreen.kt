@@ -319,6 +319,27 @@ fun SettingsScreen(
 
             Spacer(Modifier.height(20.dp))
             Text(
+                text = "Download quality",
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onBackground
+            )
+            Spacer(Modifier.height(6.dp))
+            Text(
+                text = "Jahan provider quality param deta hai wahan apply hota hai (Jamendo, Subsonic); baaki sources jaisa stream hota hai waisa hi download hoga.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Spacer(Modifier.height(8.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf("low" to "Data saver", "normal" to "Balanced", "high" to "High").forEach { option ->
+                    ThemeChip(option.second, state.downloadQuality == option.first) {
+                        vm.setDownloadQuality(option.first)
+                    }
+                }
+            }
+
+            Spacer(Modifier.height(20.dp))
+            Text(
                 text = "Lyrics translation",
                 style = MaterialTheme.typography.titleMedium,
                 color = MaterialTheme.colorScheme.onBackground
