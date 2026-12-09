@@ -39,7 +39,7 @@ class SettingsStore(private val context: Context) {
     private val listenBrainzKey = stringPreferencesKey("listenbrainz_token")
     private val lastFmKeyKey = stringPreferencesKey("lastfm_api_key")
     private val lastFmSecretKey = stringPreferencesKey("lastfm_secret")
-    private val lastFmSessionKey = stringPreferencesKey("lastfm_session")
+    private val lastFmSessionPrefKey = stringPreferencesKey("lastfm_session")
 
     val clientId: Flow<String> = context.settingsDataStore.data.map { it[clientIdKey].orEmpty() }
 
@@ -94,7 +94,7 @@ class SettingsStore(private val context: Context) {
         context.settingsDataStore.data.map { it[lastFmSecretKey].orEmpty() }
 
     val lastFmSessionKey: Flow<String> =
-        context.settingsDataStore.data.map { it[lastFmSessionKey].orEmpty() }
+        context.settingsDataStore.data.map { it[lastFmSessionPrefKey].orEmpty() }
 
     val recentSearches: Flow<List<String>> = context.settingsDataStore.data.map { prefs ->
         val raw = prefs[recentKey] ?: return@map emptyList()
@@ -134,7 +134,7 @@ class SettingsStore(private val context: Context) {
         context.settingsDataStore.edit {
             it[lastFmKeyKey] = apiKey.trim()
             it[lastFmSecretKey] = secret.trim()
-            it[lastFmSessionKey] = session.trim()
+            it[lastFmSessionPrefKey] = session.trim()
         }
     }
 
