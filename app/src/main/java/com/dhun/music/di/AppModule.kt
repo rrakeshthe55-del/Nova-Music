@@ -5,7 +5,6 @@ import androidx.room.Room
 import com.dhun.music.data.backup.BackupManager
 import com.dhun.music.data.local.AccountRepository
 import com.dhun.music.data.local.DownloadRepository
-import com.dhun.music.data.local.HistoryRepository
 import com.dhun.music.data.local.LibraryRepository
 import com.dhun.music.data.local.NetworkQualityProvider
 import com.dhun.music.data.local.NovaDatabase
@@ -16,6 +15,7 @@ import com.dhun.music.data.local.SettingsStore
 import com.dhun.music.data.local.StorageManager
 import com.dhun.music.data.remote.LyricsRepository
 import com.dhun.music.data.remote.Network
+import com.dhun.music.data.repo.HistoryRepository
 import com.dhun.music.data.repo.MusicRepository
 import com.dhun.music.data.source.AudiusSource
 import com.dhun.music.data.source.Diagnostics
