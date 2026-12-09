@@ -5,17 +5,14 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Search
@@ -37,11 +34,11 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.dhun.music.ui.components.EmptyState
 import com.dhun.music.ui.components.TrackRow
-import com.dhun.music.ui.theme.NovaOrange
 import com.dhun.music.vm.LibraryViewModel
 import com.dhun.music.vm.PlayerViewModel
 import com.dhun.music.vm.SearchViewModel
 
+/** Explore tab: searches every enabled source in parallel and keeps results grouped. */
 @Composable
 fun SearchScreen(
     vm: SearchViewModel,
@@ -56,10 +53,10 @@ fun SearchScreen(
 
     Column(modifier = modifier.fillMaxSize()) {
         Text(
-            text = "Search",
+            text = "Explore",
             style = MaterialTheme.typography.displaySmall,
             color = MaterialTheme.colorScheme.onBackground,
-            modifier = Modifier.padding(start = 20.dp, top = 10.dp)
+            modifier = Modifier.padding(start = 20.dp, top = 12.dp)
         )
 
         TextField(
@@ -67,7 +64,7 @@ fun SearchScreen(
             onValueChange = vm::onQueryChange,
             placeholder = {
                 Text(
-                    text = "Songs, artists, moods",
+                    text = "Sabhi sources mein search karein",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -97,7 +94,7 @@ fun SearchScreen(
                 unfocusedContainerColor = MaterialTheme.colorScheme.surface,
                 focusedIndicatorColor = Color.Transparent,
                 unfocusedIndicatorColor = Color.Transparent,
-                cursorColor = NovaOrange
+                cursorColor = MaterialTheme.colorScheme.primary
             ),
             modifier = Modifier
                 .fillMaxWidth()
@@ -107,7 +104,7 @@ fun SearchScreen(
 
         when {
             state.loading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                CircularProgressIndicator(color = NovaOrange)
+                CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
             }
 
             state.error != null -> Text(
@@ -124,7 +121,7 @@ fun SearchScreen(
                 if (state.recent.isEmpty()) {
                     EmptyState(
                         title = "Kuch bhi search karein",
-                        subtitle = "Jamendo ke lakhon Creative-Commons tracks available hain."
+                        subtitle = "Device ke gaane + Jamendo catalog, dono ek saath search hote hain."
                     )
                 } else {
                     LazyColumn(contentPadding = PaddingValues(vertical = 8.dp)) {
@@ -144,7 +141,7 @@ fun SearchScreen(
                                 Text(
                                     text = "Clear",
                                     style = MaterialTheme.typography.bodySmall,
-                                    color = NovaOrange,
+                                    color = MaterialTheme.colorScheme.primary,
                                     modifier = Modifier.clickable { vm.clearRecent() }
                                 )
                             }
@@ -174,20 +171,42 @@ fun SearchScreen(
                 }
             }
 
-            state.results.isEmpty() -> EmptyState(
+            state.total == 0 -> EmptyState(
                 title = "Kuch nahi mila",
-                subtitle = "\"${state.query}\" ke liye koi track nahi. Doosra spelling ya artist try karein."
+                subtitle = "\"${state.query}\" ke liye kisi source ne result nahi diya."
             )
 
             else -> LazyColumn(contentPadding = PaddingValues(bottom = 16.dp)) {
-                itemsIndexed(state.results) { index, track ->
-                    TrackRow(
-                        track = track,
-                        isPlayingNow = playerState.currentTrack?.id == track.id,
-                        isLiked = likedIds.contains(track.id),
-                        onClick = { player.playList(state.results, index) },
-                        onLike = { lib.toggleLike(track) }
-                    )
+                state.groups.forEach { group ->
+                    item {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 20.dp, vertical = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = group.source.name,
+                                style = MaterialTheme.typography.titleMedium,
+                                color = MaterialTheme.colorScheme.onBackground,
+                                modifier = Modifier.weight(1f)
+                            )
+                            Text(
+                                text = "${group.tracks.size} results",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+                    itemsIndexed(group.tracks, key = { _, track -> "${group.source.id}-${track.id}" }) { index, track ->
+                        TrackRow(
+                            track = track,
+                            isPlayingNow = playerState.currentTrack?.id == track.id,
+                            isLiked = likedIds.contains(track.id),
+                            onClick = { player.playList(group.tracks, index) },
+                            onLike = { lib.toggleLike(track) }
+                        )
+                    }
                 }
             }
         }

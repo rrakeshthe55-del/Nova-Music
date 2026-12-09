@@ -19,43 +19,78 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.view.WindowCompat
 
-// Nova brand: orange accent, black type, white (light) or near-black (dark) canvas.
+/** The three visual modes from the brief. */
+enum class NovaVisualMode(val id: String, val label: String) {
+    AMOLED("amoled", "Pure AMOLED"),
+    GLASS("glass", "Liquid Glass"),
+    DYNAMIC("dynamic", "Dynamic Artwork");
+
+    companion object {
+        fun from(id: String?): NovaVisualMode = entries.firstOrNull { it.id == id } ?: GLASS
+    }
+}
+
+data class NovaAccent(val id: String, val label: String, val color: Color)
+
+val NovaAccents = listOf(
+    NovaAccent("orange", "Ember", Color(0xFFFF5A1F)),
+    NovaAccent("violet", "Nebula", Color(0xFF7C5CFF)),
+    NovaAccent("mint", "Aurora", Color(0xFF1DB954)),
+    NovaAccent("blue", "Ice", Color(0xFF2F80FF)),
+    NovaAccent("pink", "Flare", Color(0xFFFF3B7F))
+)
+
+fun accentColor(id: String?): Color =
+    NovaAccents.firstOrNull { it.id == id }?.color ?: NovaAccents.first().color
+
 val NovaOrange = Color(0xFFFF5A1F)
 val NovaOrangeSoft = Color(0xFFFFE8DD)
 val Success = Color(0xFF1DB954)
 
-private val LightColors = lightColorScheme(
-    primary = NovaOrange,
+private fun darkScheme(mode: NovaVisualMode, accent: Color) = darkColorScheme(
+    primary = accent,
     onPrimary = Color.White,
-    primaryContainer = NovaOrangeSoft,
-    onPrimaryContainer = Color(0xFF3A1405),
+    primaryContainer = accent.copy(alpha = 0.22f),
+    onPrimaryContainer = Color.White,
+    secondary = Color(0xFFF5F5F7),
+    onSecondary = Color(0xFF0B0B0F),
+    background = when (mode) {
+        NovaVisualMode.AMOLED -> Color(0xFF000000)
+        NovaVisualMode.GLASS -> Color(0xFF0A0A10)
+        NovaVisualMode.DYNAMIC -> Color(0xFF0D0B12)
+    },
+    onBackground = Color(0xFFF5F5F7),
+    surface = when (mode) {
+        NovaVisualMode.AMOLED -> Color(0xFF08080A)
+        NovaVisualMode.GLASS -> Color(0xFF14141C)
+        NovaVisualMode.DYNAMIC -> Color(0xFF161320)
+    },
+    onSurface = Color(0xFFF5F5F7),
+    surfaceVariant = when (mode) {
+        NovaVisualMode.AMOLED -> Color(0xFF121215)
+        NovaVisualMode.GLASS -> Color(0xFF1E1E29)
+        NovaVisualMode.DYNAMIC -> Color(0xFF211C2E)
+    },
+    onSurfaceVariant = Color(0xFF9C9CA8),
+    outline = Color(0xFF2A2A33),
+    error = Color(0xFFFF6B6B)
+)
+
+private fun lightScheme(mode: NovaVisualMode, accent: Color) = lightColorScheme(
+    primary = accent,
+    onPrimary = Color.White,
+    primaryContainer = accent.copy(alpha = 0.14f),
+    onPrimaryContainer = Color(0xFF201005),
     secondary = Color(0xFF111114),
     onSecondary = Color.White,
     background = Color(0xFFFFFFFF),
     onBackground = Color(0xFF0B0B0D),
-    surface = Color(0xFFF4F4F6),
+    surface = if (mode == NovaVisualMode.GLASS) Color(0xFFF1F1F5) else Color(0xFFF5F5F7),
     onSurface = Color(0xFF0B0B0D),
-    surfaceVariant = Color(0xFFEDEDF1),
+    surfaceVariant = Color(0xFFEAEAEF),
     onSurfaceVariant = Color(0xFF6B6B75),
     outline = Color(0xFFE1E1E7),
     error = Color(0xFFD92D20)
-)
-
-private val DarkColors = darkColorScheme(
-    primary = Color(0xFFFF7A3D),
-    onPrimary = Color(0xFF1A0A03),
-    primaryContainer = Color(0xFF3A1A0B),
-    onPrimaryContainer = Color(0xFFFFD9C6),
-    secondary = Color(0xFFF5F5F7),
-    onSecondary = Color(0xFF111114),
-    background = Color(0xFF0C0C0F),
-    onBackground = Color(0xFFF5F5F7),
-    surface = Color(0xFF16161B),
-    onSurface = Color(0xFFF5F5F7),
-    surfaceVariant = Color(0xFF212128),
-    onSurfaceVariant = Color(0xFF9C9CA8),
-    outline = Color(0xFF2A2A33),
-    error = Color(0xFFFF6B6B)
 )
 
 private val NovaTypography = Typography(
@@ -89,7 +124,12 @@ private fun Context.findActivity(): Activity? {
 }
 
 @Composable
-fun NovaTheme(darkTheme: Boolean, content: @Composable () -> Unit) {
+fun NovaTheme(
+    darkTheme: Boolean,
+    visualMode: NovaVisualMode = NovaVisualMode.GLASS,
+    accent: Color = NovaOrange,
+    content: @Composable () -> Unit
+) {
     val view = LocalView.current
     if (!view.isInEditMode) {
         SideEffect {
@@ -100,14 +140,14 @@ fun NovaTheme(darkTheme: Boolean, content: @Composable () -> Unit) {
         }
     }
     MaterialTheme(
-        colorScheme = if (darkTheme) DarkColors else LightColors,
+        colorScheme = if (darkTheme) darkScheme(visualMode, accent) else lightScheme(visualMode, accent),
         typography = NovaTypography,
         shapes = NovaShapes,
         content = content
     )
 }
 
-// Kept so any older reference still compiles; new UI reads MaterialTheme.colorScheme.
+// Legacy aliases kept so older references still compile.
 val Violet = NovaOrange
 val Coral = NovaOrange
 val Mint = Success

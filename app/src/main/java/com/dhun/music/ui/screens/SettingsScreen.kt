@@ -1,7 +1,11 @@
 package com.dhun.music.ui.screens
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape as CircleShapeAlias
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -17,6 +21,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -28,7 +34,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.dhun.music.ui.components.PillButton
+import com.dhun.music.ui.theme.NovaAccents
 import com.dhun.music.ui.theme.NovaOrange
+import com.dhun.music.ui.theme.NovaVisualMode
 import com.dhun.music.ui.theme.Success
 import com.dhun.music.vm.SettingsViewModel
 
@@ -73,6 +81,63 @@ fun SettingsScreen(
                 ThemeChip("Light", state.themeMode == "light") { vm.setThemeMode("light") }
                 ThemeChip("Dark", state.themeMode == "dark") { vm.setThemeMode("dark") }
             }
+
+            Spacer(Modifier.height(20.dp))
+            Text(
+                text = "Visual mode",
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onBackground
+            )
+            Spacer(Modifier.height(8.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                NovaVisualMode.entries.forEach { mode ->
+                    ThemeChip(mode.label, state.visualMode == mode.id) { vm.setVisualMode(mode.id) }
+                }
+            }
+
+            Spacer(Modifier.height(20.dp))
+            Text(
+                text = "Accent colour",
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onBackground
+            )
+            Spacer(Modifier.height(10.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                NovaAccents.forEach { accent ->
+                    Box(
+                        modifier = Modifier
+                            .size(if (state.accentId == accent.id) 36.dp else 30.dp)
+                            .clip(CircleShapeAlias)
+                            .background(accent.color)
+                            .clickable { vm.setAccent(accent.id) }
+                    )
+                }
+            }
+
+            Spacer(Modifier.height(20.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = "Blur intensity",
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onBackground,
+                    modifier = Modifier.weight(1f)
+                )
+                Text(
+                    text = "${state.blurPercent}%",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            Slider(
+                value = state.blurPercent.toFloat(),
+                onValueChange = { vm.setBlurPercent(it.toInt()) },
+                valueRange = 0f..100f,
+                colors = SliderDefaults.colors(
+                    thumbColor = MaterialTheme.colorScheme.primary,
+                    activeTrackColor = MaterialTheme.colorScheme.primary,
+                    inactiveTrackColor = MaterialTheme.colorScheme.surfaceVariant
+                )
+            )
 
             Spacer(Modifier.height(26.dp))
             Text(

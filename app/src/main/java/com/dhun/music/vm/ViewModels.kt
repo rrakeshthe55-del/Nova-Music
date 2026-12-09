@@ -2,14 +2,17 @@ package com.dhun.music.vm
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.dhun.music.BuildConfig
 import com.dhun.music.data.local.DownloadEntry
 import com.dhun.music.data.local.DownloadRepository
 import com.dhun.music.data.local.LibraryRepository
 import com.dhun.music.data.local.SettingsStore
-import com.dhun.music.data.model.HomeRow
 import com.dhun.music.data.model.LibraryState
 import com.dhun.music.data.model.Track
+import com.dhun.music.data.repo.HistoryRepository
 import com.dhun.music.data.repo.MusicRepository
+import com.dhun.music.data.source.SourceManager
+import com.dhun.music.data.source.SourceResults
 import com.dhun.music.playback.PlayerConnection
 import com.dhun.music.playback.PlayerUiState
 import kotlinx.coroutines.Job
@@ -19,35 +22,64 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
+data class HomeSection(val title: String, val tracks: List<Track>)
+
 data class HomeUiState(
     val loading: Boolean = true,
-    val rows: List<HomeRow> = emptyList(),
+    val recent: List<Track> = emptyList(),
+    val trending: List<Track> = emptyList(),
+    val newReleases: List<Track> = emptyList(),
+    val sections: List<HomeSection> = emptyList(),
     val error: String? = null,
-    val needsClientId: Boolean = false
+    val needsKey: Boolean = false
 )
 
-class HomeViewModel(private val music: MusicRepository) : ViewModel() {
+class HomeViewModel(
+    private val sources: SourceManager,
+    private val history: HistoryRepository,
+    private val music: MusicRepository
+) : ViewModel() {
 
     private val _state = MutableStateFlow(HomeUiState())
     val state: StateFlow<HomeUiState> = _state.asStateFlow()
 
     init {
+        viewModelScope.launch {
+            history.recent.collect { recent ->
+                _state.value = _state.value.copy(recent = recent)
+            }
+        }
         load()
     }
 
     fun load() {
         viewModelScope.launch {
-            _state.value = _state.value.copy(loading = true, error = null, needsClientId = false)
-            val hasClientId = music.clientId().isNotBlank()
-            runCatching { music.home() }
-                .onSuccess { rows ->
-                    _state.value = HomeUiState(loading = false, rows = rows)
+            _state.value = _state.value.copy(loading = true, error = null, needsKey = false)
+            val hasKey = music.clientId().isNotBlank()
+            runCatching {
+                val trending = sources.trending(20)
+                val fresh = sources.newReleases(20)
+                val collections = sources.collections().map { HomeSection(it.first, it.second) }
+                Triple(trending, fresh, collections)
+            }
+                .onSuccess { (trending, fresh, collections) ->
+                    val empty = trending.isEmpty() && fresh.isEmpty() && collections.isEmpty()
+                    _state.value = _state.value.copy(
+                        loading = false,
+                        trending = trending,
+                        newReleases = fresh,
+                        sections = collections,
+                        error = if (empty) {
+                            "Abhi koi source data nahi mila. Jamendo client id daalein, ya device par audio files hon."
+                        } else null,
+                        needsKey = empty && !hasKey
+                    )
                 }
                 .onFailure { error ->
-                    _state.value = HomeUiState(
+                    _state.value = _state.value.copy(
                         loading = false,
-                        error = error.message ?: "Tracks load nahi ho paaye.",
-                        needsClientId = !hasClientId
+                        error = error.message ?: "Home load nahi hua.",
+                        needsKey = !hasKey
                     )
                 }
         }
@@ -57,13 +89,15 @@ class HomeViewModel(private val music: MusicRepository) : ViewModel() {
 data class SearchUiState(
     val query: String = "",
     val loading: Boolean = false,
-    val results: List<Track> = emptyList(),
+    val groups: List<SourceResults> = emptyList(),
     val recent: List<String> = emptyList(),
     val error: String? = null
-)
+) {
+    val total: Int get() = groups.sumOf { it.tracks.size }
+}
 
 class SearchViewModel(
-    private val music: MusicRepository,
+    private val sources: SourceManager,
     private val settings: SettingsStore
 ) : ViewModel() {
 
@@ -83,21 +117,21 @@ class SearchViewModel(
         _state.value = _state.value.copy(query = query)
         searchJob?.cancel()
         if (query.isBlank()) {
-            _state.value = _state.value.copy(results = emptyList(), loading = false, error = null)
+            _state.value = _state.value.copy(groups = emptyList(), loading = false, error = null)
             return
         }
         searchJob = viewModelScope.launch {
             delay(400L)
             _state.value = _state.value.copy(loading = true, error = null)
-            runCatching { music.search(query) }
-                .onSuccess { results ->
-                    _state.value = _state.value.copy(loading = false, results = results)
-                    if (results.isNotEmpty()) settings.addRecentSearch(query)
+            runCatching { sources.search(query) }
+                .onSuccess { groups ->
+                    _state.value = _state.value.copy(loading = false, groups = groups)
+                    if (groups.isNotEmpty()) settings.addRecentSearch(query)
                 }
                 .onFailure { error ->
                     _state.value = _state.value.copy(
                         loading = false,
-                        results = emptyList(),
+                        groups = emptyList(),
                         error = error.message ?: "Search fail ho gaya."
                     )
                 }
@@ -138,7 +172,8 @@ class LibraryViewModel(private val library: LibraryRepository) : ViewModel() {
 class PlayerViewModel(
     private val player: PlayerConnection,
     private val music: MusicRepository,
-    private val downloads: DownloadRepository
+    private val downloads: DownloadRepository,
+    private val history: HistoryRepository
 ) : ViewModel() {
 
     val state: StateFlow<PlayerUiState> = player.state
@@ -149,7 +184,10 @@ class PlayerViewModel(
     val downloadEntries: StateFlow<List<DownloadEntry>> = downloads.entries
     val downloadProgress: StateFlow<Map<String, Float>> = downloads.progress
 
-    fun playList(tracks: List<Track>, startIndex: Int) = player.playTracks(tracks, startIndex)
+    fun playList(tracks: List<Track>, startIndex: Int) {
+        player.playTracks(tracks, startIndex)
+        tracks.getOrNull(startIndex)?.let { history.record(it) }
+    }
 
     fun playAt(index: Int) = player.playAt(index)
 
@@ -194,7 +232,10 @@ data class SettingsUiState(
     val clientId: String = "",
     val saved: Boolean = false,
     val error: String? = null,
-    val themeMode: String = "system"
+    val themeMode: String = "system",
+    val visualMode: String = "glass",
+    val accentId: String = "orange",
+    val blurPercent: Int = 40
 )
 
 class SettingsViewModel(
@@ -209,15 +250,22 @@ class SettingsViewModel(
         viewModelScope.launch {
             settings.clientId.collect { stored ->
                 if (!_state.value.saved) {
-                    val shown = stored.ifBlank { com.dhun.music.BuildConfig.JAMENDO_CLIENT_ID }
+                    val shown = stored.ifBlank { BuildConfig.JAMENDO_CLIENT_ID }
                     _state.value = _state.value.copy(clientId = shown)
                 }
             }
         }
         viewModelScope.launch {
-            settings.themeMode.collect { mode ->
-                _state.value = _state.value.copy(themeMode = mode)
-            }
+            settings.themeMode.collect { mode -> _state.value = _state.value.copy(themeMode = mode) }
+        }
+        viewModelScope.launch {
+            settings.visualMode.collect { mode -> _state.value = _state.value.copy(visualMode = mode) }
+        }
+        viewModelScope.launch {
+            settings.accentId.collect { id -> _state.value = _state.value.copy(accentId = id) }
+        }
+        viewModelScope.launch {
+            settings.blurPercent.collect { value -> _state.value = _state.value.copy(blurPercent = value) }
         }
     }
 
@@ -227,6 +275,18 @@ class SettingsViewModel(
 
     fun setThemeMode(mode: String) {
         viewModelScope.launch { settings.setThemeMode(mode) }
+    }
+
+    fun setVisualMode(mode: String) {
+        viewModelScope.launch { settings.setVisualMode(mode) }
+    }
+
+    fun setAccent(id: String) {
+        viewModelScope.launch { settings.setAccent(id) }
+    }
+
+    fun setBlurPercent(value: Int) {
+        viewModelScope.launch { settings.setBlurPercent(value) }
     }
 
     fun save() {

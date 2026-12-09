@@ -2,12 +2,18 @@ package com.dhun.music
 
 import android.app.Application
 import com.dhun.music.data.local.AccountRepository
+import androidx.room.Room
 import com.dhun.music.data.local.DownloadRepository
+import com.dhun.music.data.local.NovaDatabase
 import com.dhun.music.data.local.LibraryRepository
 import com.dhun.music.data.local.SettingsStore
 import com.dhun.music.data.remote.LyricsRepository
 import com.dhun.music.data.remote.Network
+import com.dhun.music.data.repo.HistoryRepository
 import com.dhun.music.data.repo.MusicRepository
+import com.dhun.music.data.source.JamendoSource
+import com.dhun.music.data.source.LocalMusicSource
+import com.dhun.music.data.source.SourceManager
 import com.dhun.music.data.sync.FirebaseSyncBackend
 import com.dhun.music.data.sync.LocalOnlySync
 import com.dhun.music.data.sync.SyncBackend
@@ -48,6 +54,21 @@ class Graph(application: Application) {
         }
 
     val account = AccountRepository(application, library, syncBackend, scope)
+
+    private val database: NovaDatabase = Room.databaseBuilder(
+        application,
+        NovaDatabase::class.java,
+        "nova.db"
+    ).fallbackToDestructiveMigration().build()
+
+    val history = HistoryRepository(database.recentPlayDao(), scope)
+
+    val sources = SourceManager(
+        listOf(
+            LocalMusicSource(application),
+            JamendoSource(Network.jamendo, settings)
+        )
+    )
 
     val player = PlayerConnection(
         context = application,

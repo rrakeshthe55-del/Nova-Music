@@ -18,10 +18,19 @@ class SettingsStore(private val context: Context) {
     private val clientIdKey = stringPreferencesKey("jamendo_client_id")
     private val recentKey = stringPreferencesKey("recent_searches")
     private val themeKey = stringPreferencesKey("theme_mode")
+    private val visualKey = stringPreferencesKey("visual_mode")
+    private val accentKey = stringPreferencesKey("accent_id")
+    private val blurKey = androidx.datastore.preferences.core.intPreferencesKey("blur_percent")
 
     val clientId: Flow<String> = context.settingsDataStore.data.map { it[clientIdKey].orEmpty() }
 
     val themeMode: Flow<String> = context.settingsDataStore.data.map { it[themeKey] ?: "system" }
+
+    val visualMode: Flow<String> = context.settingsDataStore.data.map { it[visualKey] ?: "glass" }
+
+    val accentId: Flow<String> = context.settingsDataStore.data.map { it[accentKey] ?: "orange" }
+
+    val blurPercent: Flow<Int> = context.settingsDataStore.data.map { it[blurKey] ?: 40 }
 
     val recentSearches: Flow<List<String>> = context.settingsDataStore.data.map { prefs ->
         val raw = prefs[recentKey] ?: return@map emptyList()
@@ -32,6 +41,18 @@ class SettingsStore(private val context: Context) {
     }
 
     suspend fun currentClientId(): String = clientId.first()
+
+    suspend fun setVisualMode(mode: String) {
+        context.settingsDataStore.edit { it[visualKey] = mode }
+    }
+
+    suspend fun setAccent(id: String) {
+        context.settingsDataStore.edit { it[accentKey] = id }
+    }
+
+    suspend fun setBlurPercent(value: Int) {
+        context.settingsDataStore.edit { it[blurKey] = value.coerceIn(0, 100) }
+    }
 
     suspend fun setThemeMode(mode: String) {
         context.settingsDataStore.edit { it[themeKey] = mode }
