@@ -7,6 +7,7 @@ import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Home
@@ -214,7 +215,7 @@ fun DhunRoot() {
 }
 
 @Composable
-private fun TabItem(
+private fun RowScope.TabItem(
     icon: ImageVector,
     label: String,
     selected: Boolean,

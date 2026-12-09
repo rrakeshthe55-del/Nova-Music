@@ -471,7 +471,7 @@ fun PlayerScreen(
                 library = lib,
                 playlists = library.playlists.map { it.id to it.name },
                 onPick = { playlistId ->
-                    lib.addToPlaylist(playlistId, track)
+                    track?.let { lib.addToPlaylist(playlistId, it) }
                     showPlaylists = false
                 },
                 onClose = { showPlaylists = false }
