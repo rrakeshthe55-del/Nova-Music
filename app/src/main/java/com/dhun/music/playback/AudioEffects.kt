@@ -58,7 +58,7 @@ class EqualizerEngine(context: Context, audioSessionId: Int) {
         runCatching { if (enabled) virtualizer?.enabled = true else virtualizer?.enabled = false }
     }
 
-    fun isEnabled(): Boolean = runCatching { equalizer?.enabled }.getOrDefault(false)
+    fun isEnabled(): Boolean = runCatching { equalizer?.enabled ?: false }.getOrDefault(false)
 
     fun bassBoostStrength(): Int =
         runCatching { bassBoost?.roundedStrength?.toInt() }.getOrNull() ?: 0
