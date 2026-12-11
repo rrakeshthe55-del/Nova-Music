@@ -401,14 +401,15 @@ fun LibraryScreen(
                             )
                         }
                     } else {
-                        items(library.playlists, key = { it.id }) { playlist ->
-                            MediaRow(
-                                imageUrl = playlist.tracks.firstOrNull()?.imageUrl.orEmpty(),
-                                title = playlist.name,
-                                subtitle = "${playlist.tracks.size} tracks",
-                                icon = Icons.Rounded.PlaylistPlay,
-                                onClick = { onOpenPlaylist(playlist.id) }
-                            )
+                        item {
+                            LazyRow(
+                                contentPadding = PaddingValues(horizontal = 20.dp),
+                                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                            ) {
+                                items(library.playlists, key = { it.id }) { playlist ->
+                                    PlaylistCardRow(playlist) { onOpenPlaylist(playlist.id) }
+                                }
+                            }
                         }
                     }
                 }
@@ -628,5 +629,68 @@ private fun MediaRow(
 private fun LoadingBox() {
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
+    }
+}
+
+@Composable
+private fun PlaylistCardRow(
+    playlist: com.dhun.music.data.model.Playlist,
+    onClick: () -> Unit
+) {
+    Column(
+        modifier = Modifier
+            .width(150.dp)
+            .clickable(onClick = onClick)
+    ) {
+        Box {
+            if (playlist.tracks.firstOrNull()?.imageUrl?.isNotBlank() == true) {
+                Artwork(url = playlist.tracks.first().imageUrl, size = 150.dp, corner = 18.dp)
+            } else {
+                Box(
+                    modifier = Modifier
+                        .size(150.dp)
+                        .clip(RoundedCornerShape(18.dp))
+                        .background(
+                            Brush.linearGradient(
+                                listOf(
+                                    MaterialTheme.colorScheme.primary.copy(alpha = 0.85f),
+                                    MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)
+                                )
+                            )
+                        ),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.PlaylistPlay,
+                        contentDescription = null,
+                        tint = Color.White,
+                        modifier = Modifier.size(44.dp)
+                    )
+                }
+            }
+            Box(
+                modifier = Modifier
+                    .size(150.dp)
+                    .clip(RoundedCornerShape(18.dp))
+                    .background(
+                        Brush.verticalGradient(
+                            listOf(Color.Transparent, Color.Black.copy(alpha = 0.6f))
+                        )
+                    )
+            )
+        }
+        Spacer(Modifier.height(6.dp))
+        Text(
+            text = playlist.name,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onBackground,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+        Text(
+            text = "${playlist.tracks.size} tracks",
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
     }
 }

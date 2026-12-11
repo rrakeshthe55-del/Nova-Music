@@ -43,6 +43,7 @@ import com.dhun.music.ui.components.Artwork
 import com.dhun.music.ui.components.DiscoverCard
 import com.dhun.music.ui.components.PillButton
 import com.dhun.music.ui.components.SectionHeader
+import com.dhun.music.ui.components.TrackMenu
 import com.dhun.music.ui.components.TrackRow
 import com.dhun.music.ui.theme.blurRadiusFromPercent
 import com.dhun.music.ui.theme.novaBlur
@@ -255,7 +256,14 @@ fun HomeScreen(
                                     isPlayingNow = playerState.currentTrack?.id == track.id,
                                     isLiked = likedIds.contains(track.id),
                                     onClick = { player.playList(library.liked, index) },
-                                    onLike = { lib.toggleLike(track) }
+                                    onLike = { lib.toggleLike(track) },
+                                    trailing = {
+                                        TrackMenu(
+                                            onPlayNext = { player.playNext(track) },
+                                            onAddToQueue = { player.addToQueue(track) },
+                                            onLike = { lib.toggleLike(track) }
+                                        )
+                                    }
                                 )
                             }
                         }

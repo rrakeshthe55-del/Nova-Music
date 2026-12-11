@@ -94,9 +94,16 @@ data class SearchUiState(
     val loading: Boolean = false,
     val groups: List<SourceResults> = emptyList(),
     val recent: List<String> = emptyList(),
-    val error: String? = null
+    val error: String? = null,
+    val sourceFilter: String? = null
 ) {
-    val total: Int get() = groups.sumOf { it.tracks.size }
+    val visibleGroups: List<SourceResults>
+        get() = if (sourceFilter == null) groups else groups.filter { it.source.id == sourceFilter }
+
+    val total: Int get() = visibleGroups.sumOf { it.tracks.size }
+
+    val availableFilters: List<Pair<String, String>>
+        get() = groups.map { it.source.id to it.source.name }
 }
 
 @HiltViewModel
@@ -148,6 +155,14 @@ class SearchViewModel @Inject constructor(
 
     fun clearRecent() {
         viewModelScope.launch { settings.clearRecentSearches() }
+    }
+
+    fun removeRecent(query: String) {
+        viewModelScope.launch { settings.removeRecentSearch(query) }
+    }
+
+    fun setSourceFilter(sourceId: String?) {
+        _state.value = _state.value.copy(sourceFilter = sourceId)
     }
 }
 

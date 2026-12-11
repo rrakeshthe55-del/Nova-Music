@@ -206,6 +206,12 @@ class SettingsStore(private val context: Context) {
         context.settingsDataStore.edit { it[recentKey] = gson.toJson(next) }
     }
 
+    suspend fun removeRecentSearch(query: String) {
+        val current = recentSearches.first()
+        val next = current.filterNot { it.equals(query, ignoreCase = true) }
+        context.settingsDataStore.edit { it[recentKey] = gson.toJson(next) }
+    }
+
     suspend fun clearRecentSearches() {
         context.settingsDataStore.edit { it[recentKey] = gson.toJson(emptyList<String>()) }
     }

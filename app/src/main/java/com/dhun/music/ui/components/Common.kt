@@ -20,15 +20,22 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.FavoriteBorder
 import androidx.compose.material.icons.rounded.GraphicEq
+import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.SkipNext
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -419,6 +426,62 @@ fun Waveform(
                 size = Size(barWidth, barHeight),
                 cornerRadius = CornerRadius(barWidth / 2f, barWidth / 2f)
             )
+        }
+    }
+}
+
+/** Three-dot menu used on track rows. */
+@Composable
+fun TrackMenu(
+    onPlayNext: () -> Unit,
+    onAddToQueue: () -> Unit,
+    onLike: () -> Unit,
+    onOpenArtist: (() -> Unit)? = null
+) {
+    var expanded by remember { mutableStateOf(false) }
+    Box {
+        IconButton(onClick = { expanded = true }) {
+            Icon(
+                imageVector = Icons.Rounded.MoreVert,
+                contentDescription = "More options",
+                tint = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+        DropdownMenu(
+            expanded = expanded,
+            onDismissRequest = { expanded = false },
+            containerColor = MaterialTheme.colorScheme.surface
+        ) {
+            DropdownMenuItem(
+                text = { Text("Play next") },
+                onClick = {
+                    expanded = false
+                    onPlayNext()
+                }
+            )
+            DropdownMenuItem(
+                text = { Text("Add to queue") },
+                onClick = {
+                    expanded = false
+                    onAddToQueue()
+                }
+            )
+            DropdownMenuItem(
+                text = { Text("Like / unlike") },
+                onClick = {
+                    expanded = false
+                    onLike()
+                }
+            )
+            if (onOpenArtist != null) {
+                DropdownMenuItem(
+                    text = { Text("Go to artist") },
+                    onClick = {
+                        expanded = false
+                        onOpenArtist()
+                    }
+                )
+            }
         }
     }
 }
