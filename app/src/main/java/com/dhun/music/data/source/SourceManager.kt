@@ -150,6 +150,21 @@ class SourceManager(
             .distinctBy { "${it.provider}|${it.id}" }
     }
 
+    private fun audius(): AudiusSource? =
+        sources.firstOrNull { it.info.id == "audius" } as? AudiusSource
+
+    suspend fun audiusPlaylists(limit: Int = 12): List<AudiusPlaylistCard> =
+        runCatching { audius()?.trendingPlaylists(limit) ?: emptyList() }.getOrDefault(emptyList())
+
+    suspend fun audiusPlaylistTracks(playlistId: String): List<Track> =
+        runCatching { audius()?.playlistTracks(playlistId) ?: emptyList() }.getOrDefault(emptyList())
+
+    suspend fun audiusArtistTracks(userId: String): List<Track> =
+        runCatching { audius()?.artistTracks(userId) ?: emptyList() }.getOrDefault(emptyList())
+
+    suspend fun audiusTrending(limit: Int = 20): List<Track> =
+        runCatching { audius()?.trending(limit) ?: emptyList() }.getOrDefault(emptyList())
+
     suspend fun trending(limit: Int = 20): List<Track> = coroutineScope {
         enabledSources()
             .map { source -> async { runCatching { source.trending(limit) }.getOrDefault(emptyList()) } }
